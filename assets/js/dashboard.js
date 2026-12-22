@@ -183,7 +183,7 @@
           role: open ? "button" : null, tabindex: open ? "0" : null,
           onclick: function () {
             if (!open) {
-              alert("🔒 Level " + lv.level + " is locked. Your tutor moves you up when you're ready!");
+              U.tell("Level " + lv.level + " is locked", "Your tutor moves you up when you're ready!");
               return;
             }
             if (GN.setLevel(lv.level) !== false) location.href = "curriculum.html";
@@ -201,10 +201,12 @@
         if (isT && stu && !mine) {
           card.appendChild(h("button", { class: "btn ghost lv-move", onclick: function (e) {
             e.stopPropagation();
-            if (!confirm("Move " + stu.name + " to " + lv.title + "?\n\nTheir platform will show Level " + lv.level + " from now on.")) return;
-            GN.setStudentLevel(stu.id, lv.level);
-            GN.setLevel(lv.level);
-            location.reload();
+            U.ask({ title: "Move " + stu.name + " to Level " + lv.level + "?", text: "Their pages will show Level " + lv.level + " from now on.", plain: true, yes: "Move" }).then(function (ok) {
+              if (!ok) return;
+              GN.setStudentLevel(stu.id, lv.level);
+              GN.setLevel(lv.level);
+              location.reload();
+            });
           } }, ["⤴ Move " + stu.name + " here"]));
         }
         return card;

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Studio · Scratch Academy by GradeNext</title>
+<script>try{var t=localStorage.getItem('gn_theme');document.documentElement.dataset.theme=t==='dark'?'dark':'light'}catch(e){}</script>
+<link rel="stylesheet" href="assets/app/app.css"><link rel="stylesheet" href="assets/polish/studio.css">
+</head>
+<body>
+<main id="page"><div class="loading"><i></i><i></i><i></i></div></main>
+<script type="module">
+// studio.html#edit/S1E1 | #edit/chatbot | #edit/new | #solved/S1E1 | #play/done/S1E1
+import { studio, player } from './assets/app/studio.js'
+const [what, ...rest] = decodeURIComponent(location.hash.slice(1)).split('/'), id = rest.join('/'), host = document.getElementById('page')
+const tutor = (() => { try { return localStorage.getItem('gn_role') === 'tutor' } catch { return false } })()
+const name = id === 'new' ? 'My project' : id
+try {
+  if (what === 'play') { document.body.classList.add('playing'); const s = await player(host, id); s.flag?.() }
+  else await studio(host, { key: (what === 'solved' ? 'done-' : 'ex-') + id, title: name, start: id === 'new' ? null : (what === 'solved' ? 'done/' : 'start/') + id, finished: tutor && what !== 'solved' && /^S\d/.test(id) ? 'done/' + id : undefined })
+} catch (e) { console.error(e); host.innerHTML = '<div class="loading"><p>This project could not open. Please reload the page.</p></div>' }
+</script>
+</body>
+</html>

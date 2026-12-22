@@ -103,11 +103,11 @@
       ]),
       h("a", { class: "btn primary block big", href: c.href }, ["▶ Open the build"])
     ];
-    if (c.studentOpen) kids.push(h("a", { class: "btn ghost block", href: c.studentOpen, target: "_blank", rel: "noopener" }, ["✏️ Open the student’s starter"]));
+    if (c.studentOpen) kids.push(h("a", { class: "btn ghost block", href: c.studentOpen }, ["✏️ Open the student’s starter"]));
     if (GN.isTutor() && c.tutorOpen) {
       kids.push(h("div", { class: "tutor-only" }, [
         h("div", { class: "tutor-only-h" }, ["👩‍🏫 Tutor only"]),
-        h("a", { class: "btn ghost block", href: c.tutorOpen, target: "_blank", rel: "noopener" }, ["🔍 Open the finished code (solution)"]),
+        h("a", { class: "btn ghost block", href: c.tutorOpen }, ["🔍 Open the finished code (solution)"]),
         h("p", { class: "lp-note" }, ["Do not share this screen with the student."])
       ]));
     }

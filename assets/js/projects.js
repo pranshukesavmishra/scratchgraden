@@ -169,7 +169,7 @@
           h("span", { class: "pc-diff mini" }, [diffBar(p.difficulty), h("span", {}, [p.difficultyLabel])])
         ])
       ]),
-      h("a", { class: "btn primary big rpi-title-cta", href: p.openUrl, target: "_blank", rel: "noopener" }, ["✏️ Open in Scratch →"])
+      h("a", { class: "btn primary big rpi-title-cta", href: p.openUrl }, ["✏️ Open in Scratch →"])
     ]));
 
     // layout: main (steps) + sidebar (desired output + tools)
@@ -199,7 +199,7 @@
                  + "Build the code yourself by following the steps.";
     var buildKids = [
       h("div", { class: "rpi-card-h" }, ["🛠 Build it in Scratch"]),
-      h("a", { class: "btn primary block big", href: p.studentOpen || p.editorUrl, target: "_blank", rel: "noopener" }, [openLabel]),
+      h("a", { class: "btn primary block big", href: p.studentOpen || p.editorUrl }, [openLabel]),
       h("p", { class: "rpi-note" }, [openNote])
     ];
     if (tutor && p.tutorOpen) {
@@ -239,7 +239,7 @@
       h("div", { class: "bar" }, [h("div", { class: "bar-fill", style: "width:" + pct + "%;background:" + color })])
     ]));
     var body = h("div", { class: "rpi-step" });
-    body.innerHTML = cur.html;
+    body.innerHTML = cur.html.replace(/src="(https:\/\/raw)/g, 'data-src="$1');
     upgradeStep(body);
     main.appendChild(body);
 

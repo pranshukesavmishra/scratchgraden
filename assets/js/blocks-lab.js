@@ -27,7 +27,7 @@
   function blockCard(b, unlocked) {
     var first = b.sessions[0];
     var s = first ? P.sessions[first] : null;
-    return h("div", { class: "bcard" + (unlocked ? " unlocked" : ""), style: "--bc:" + b.color }, [
+    return h("div", { class: "bcard" + (unlocked ? " unlocked" : ""), style: "--bc:" + b.color, "data-demo": b.key }, [
       h("div", { class: "bcard-top" }, [
         window.SB ? SB.chip(b.key) : h("code", { class: "bchip", style: "background:" + b.color }, [b.key]),
         unlocked ? h("span", { class: "bunlock" }, ["✓ learned"]) : null

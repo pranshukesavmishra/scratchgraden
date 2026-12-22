@@ -55,12 +55,9 @@
   }
 
   /* ---- brand mark + the full platform name, exactly as specified ---- */
+  var marks = 0;
   function logoEl() {
-    var mark = '<svg class="gn-mark" viewBox="0 0 64 64" aria-hidden="true">' +
-      '<rect width="64" height="64" rx="15" fill="#703D84"/>' +
-      '<text x="32" y="41" text-anchor="middle" font-family="Poppins,Arial,sans-serif" font-weight="800" font-size="30" fill="#fff">G</text>' +
-      '<path d="M32 8 12 16l20 8 15-6v7h4v-9z" fill="#F5007E"/>' +
-      '<rect x="17" y="47" width="30" height="5" rx="2.5" fill="#F5007E"/></svg>';
+    var mark = w.GNP.logo("m" + (++marks));
     return h("span", { class: "gn-brandline" }, [
       h("span", { class: "gn-markwrap", html: mark }),
       h("span", { class: "gn-brandtxt" }, [
@@ -85,14 +82,28 @@
     return h("header", { class: "c-head" }, [
       h("a", { class: "c-brand", href: "index.html" }, [logoEl()]),
       h("nav", { class: "c-nav" }, nav.map(function (n) {
-        return h("a", { class: "c-navbtn" + (n[2] === activeKey ? " active" : ""), href: n[0] }, [n[1]]);
-      })),
+        return h("a", { class: "c-navbtn" + (n[2] === activeKey ? " active" : ""), href: n[0], "data-k": n[2] }, [n[1]]);
+      }).concat([moreBtn(activeKey)])),
       h("div", { class: "head-right" }, [
         themeBtn(),
         h("button", { class: "search-btn", title: "Search (Ctrl+K)", onclick: openPalette }, ["🔍"]),
+        h("div", { class: "more-links" }, [h("a", { href: "blocklab.html" }, ["🧪 Block Lab"]), h("a", { href: "report.html" }, ["📊 Reports"])]),
         levelSwitch(), roleSwitch(), studentSwitcher()
       ])
     ]);
+  }
+
+  /* ---- phones: five buttons at the bottom, everything else under More ---- */
+  function moreBtn(activeKey) {
+    var b = h("button", { class: "c-navbtn c-more" + (/blocklab|report/.test(activeKey || "") ? " active" : ""), "aria-expanded": "false",
+      html: '<span class="gi sp">' + w.GNP.ui("more") + "</span>More", onclick: function (e) {
+        e.stopPropagation();
+        var on = b.closest(".c-head").classList.toggle("more"); b.setAttribute("aria-expanded", on);
+        if (on) setTimeout(function () { document.addEventListener("click", function off(ev) {
+          if (ev.target.closest && ev.target.closest(".head-right")) { document.addEventListener("click", off, { once: true }); return; }
+          var hd = document.querySelector(".c-head.more"); if (hd) hd.classList.remove("more"); }, { once: true }); });
+      } });
+    return b;
   }
 
   /* ---- one-tap light / dark switch; no reload needed ---- */
@@ -126,8 +137,7 @@
         onclick: function () {
           if (lv === n) return;
           if (locked) {
-            alert("🔒 You're a Level " + lv + " student, so Level " + n +
-                  " is locked. Your tutor moves you up when you're ready!");
+            tell("Level " + n + " is locked", "You're a Level " + lv + " student. Your tutor moves you up when you're ready!");
             return;
           }
           GN.setLevel(n); location.reload();
@@ -150,9 +160,12 @@
         onclick: function () {
           if (role === r) return;
           if (r === "tutor") {
-            var p = prompt("🔒 Enter the tutor PIN to unlock Tutor Mode:");
-            if (p === null) return;
-            if (!GN.checkPin(p)) { alert("That PIN isn't right. Tutor Mode stays locked."); return; }
+            ask({ title: "Tutor PIN", text: "Enter the PIN to open Tutor Mode.", pin: true }).then(function (p) {
+              if (p === null) return;
+              if (!GN.checkPin(p)) { tell("That PIN isn't right", "Tutor Mode stays locked."); return; }
+              GN.setRole(r); location.reload();
+            });
+            return;
           }
           GN.setRole(r); location.reload();
         }
@@ -187,7 +200,7 @@
     var wrap = h("div", { class: "gn-switch" });
 
     if (!GN.isTutor()) {
-      if (active) wrap.appendChild(h("span", { class: "gn-whoami" }, ["👋 " + active.name]));
+      if (active && active.name !== "My progress") wrap.appendChild(h("span", { class: "gn-whoami" }, ["👋 " + active.name]));
       return wrap;
     }
 
@@ -216,19 +229,43 @@
   }
 
   function addStudentFlow() {
-    var name = prompt("Student's first name:");
-    if (name === null) return;
-    var lv = prompt("Start at level 1 or 2?", "1");
-    if (lv === null) return;
-    var st = w.GN.addStudent(name || "New student", parseInt(lv, 10) === 2 ? 2 : 1);
-    w.GN.setActive(st.id);
-    location.reload();
+    ask({ title: "Add a student", place: "First name", choices: [["1", "Level 1"], ["2", "Level 2"]], yes: "Add" }).then(function (r) {
+      if (r === null) { var s = document.querySelector(".gn-select"); if (s && s.value === "__add") location.reload(); return; }
+      var st = w.GN.addStudent(r.value || "New student", r.choice === "2" ? 2 : 1);
+      w.GN.setActive(st.id);
+      location.reload();
+    });
   }
+
+  /* ---- small windows that match the site (in place of the browser's grey boxes) ----
+     ask({ title, text, value, place, pin, choices, yes, no, plain }) -> Promise: what was typed, true, or null */
+  function ask(o) {
+    return new Promise(function (done) {
+      var pick = o.choices ? o.choices[0][0] : null, input = null;
+      var typed = !o.plain;
+      if (typed) input = h("input", { class: "ask-in" + (o.pin ? " pin" : ""), type: o.pin ? "password" : "text", inputmode: o.pin ? "numeric" : null,
+        autocomplete: "off", maxlength: o.pin ? "6" : "40", placeholder: o.place || "", "aria-label": o.title });
+      if (input && o.value) input.value = o.value;
+      var row = o.choices ? h("div", { class: "ask-pick" }, o.choices.map(function (c, i) {
+        return h("button", { type: "button", class: i ? "" : "on", onclick: function (e) { pick = c[0]; [].forEach.call(row.children, function (x) { x.classList.toggle("on", x === e.currentTarget); }); } }, [c[1]]);
+      })) : null;
+      var box = h("form", { class: "ask-box", role: "dialog", "aria-modal": "true", "aria-label": o.title, onsubmit: function (e) { e.preventDefault(); end(input ? (o.choices ? { value: input.value.trim(), choice: pick } : input.value.trim()) : true); } }, [
+        h("h2", {}, [o.title]), o.text ? h("p", {}, [o.text]) : null, input, row,
+        h("div", { class: "ask-go" }, [o.only ? null : h("button", { type: "button", class: "btn ghost", onclick: function () { end(null); } }, [o.no || "Cancel"]),
+          h("button", { class: "btn primary" }, [o.yes || "OK"])])]);
+      var ov = h("div", { class: "ask", onclick: function (e) { if (e.target === ov) end(null); } }, [box]);
+      function key(e) { if (e.key === "Escape") { e.preventDefault(); end(null); } }
+      function end(v) { document.removeEventListener("keydown", key, true); ov.classList.add("bye"); setTimeout(function () { ov.remove(); }, 180); done(v); }
+      document.addEventListener("keydown", key, true);
+      document.body.appendChild(ov); (input || box.querySelector(".primary")).focus();
+    });
+  }
+  function tell(title, text) { return ask({ title: title, text: text, plain: true, only: true }); }
 
   function footer() {
     return h("footer", { class: "c-foot" }, [
       h("p", {}, ["Scratch Academy by GradeNext · 100 sessions across 2 levels · ",
-        h("a", { href: "ATTRIBUTION.md", target: "_blank", rel: "noopener" }, ["Attribution & licences"])])
+        h("a", { href: "attribution.html" }, ["Attribution & licenses"])])
     ]);
   }
 
@@ -385,5 +422,5 @@
              studentSwitcher: studentSwitcher, addStudentFlow: addStudentFlow, emptyState: emptyState,
              roleSwitch: roleSwitch, modeBanner: modeBanner, logoEl: logoEl, levelSwitch: levelSwitch,
              lockedHTML: lockedHTML,
-             openPalette: openPalette, confetti: confetti, badgesPanel: badgesPanel };
+             ask: ask, tell: tell, openPalette: openPalette, confetti: confetti, badgesPanel: badgesPanel };
 })(window);

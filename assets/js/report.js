@@ -144,8 +144,8 @@
               var f = inp.files[0]; if (!f) return;
               var fr = new FileReader();
               fr.onload = function () {
-                try { var n = GN.importAll(fr.result); alert("Imported " + n + " student(s)."); location.reload(); }
-                catch (e) { alert("Could not import: " + e.message); }
+                try { var n = GN.importAll(fr.result); U.tell("Imported", n + " student(s) added.").then(function () { location.reload(); }); }
+                catch (e) { U.tell("Could not import", e.message); }
               };
               fr.readAsText(f);
             } });
@@ -158,13 +158,15 @@
         h("a", { class: "btn ghost",
           href: "mailto:?subject=" + encodeURIComponent("Scratch progress update") + "&body=" + shareText() }, ["✉️ Email to parent"]),
         h("button", { class: "btn ghost", onclick: function () {
-          var cur = prompt("Current tutor PIN:");
-          if (cur === null) return;
-          if (!GN.checkPin(cur)) { alert("That isn't the current PIN."); return; }
-          var nw = prompt("New PIN (4–6 digits):");
-          if (nw === null) return;
-          if (GN.setPin(nw)) alert("Tutor PIN updated. It now protects the Tutor Mode switch on every page.");
-          else alert("PIN not changed — it must be 4 to 6 digits.");
+          U.ask({ title: "Current tutor PIN", pin: true }).then(function (cur) {
+            if (cur === null) return;
+            if (!GN.checkPin(cur)) { U.tell("That isn't the current PIN"); return; }
+            U.ask({ title: "New PIN", text: "4 to 6 digits.", pin: true, yes: "Save" }).then(function (nw) {
+              if (nw === null) return;
+              if (GN.setPin(nw)) U.tell("PIN updated", "It now protects Tutor Mode on every page.");
+              else U.tell("PIN not changed", "It must be 4 to 6 digits.");
+            });
+          });
         } }, ["🔒 Change tutor PIN"])
       ])
     ]);

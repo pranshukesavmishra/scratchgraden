@@ -52,28 +52,22 @@
     ]);
   }
 
-  /* read the lesson aloud for young readers (Web Speech API) */
+  /* read the lesson aloud for young readers (recorded voice) */
   var speaking = false;
   function ttsButton() {
-    if (!("speechSynthesis" in window)) return null;
-    var btn = h("button", { class: "tts-btn", title: "Read this lesson aloud", onclick: function () {
-      if (speaking) { speechSynthesis.cancel(); speaking = false; btn.classList.remove("on"); return; }
+        var btn = h("button", { class: "tts-btn", title: "Read this lesson aloud", onclick: function () {
+      if (speaking) { window.GNP.hush(); speaking = false; btn.classList.remove("on"); return; }
       var d = S.deep;
-      var text = [S.title + ".", S.hook].concat(S.objectives)
-        .concat(d ? d.explain.map(function (t) { return t.replace(/\*\*/g, ""); }) : [])
-        .join(" ");
-      var u = new SpeechSynthesisUtterance(text);
-      u.rate = 0.95; u.pitch = 1.05;
-      u.onend = function () { speaking = false; btn.classList.remove("on"); };
-      speechSynthesis.cancel();
-      speechSynthesis.speak(u);
+      // natural recorded American voice: the idea, then each new block
+      var parts = (d ? d.explain : []).concat((S.blockRefs || []).map(function (b) { return b.what; }));
+      window.GNP.read(parts, function () { speaking = false; btn.classList.remove("on"); });
       speaking = true; btn.classList.add("on");
     } }, ["🔊 Read aloud"]);
     return btn;
   }
 
   function blockCard(b) {
-    return h("div", { class: "bcard", style: "--bc:" + b.color }, [
+    return h("div", { class: "bcard", style: "--bc:" + b.color, "data-demo": b.key }, [
       h("div", { class: "bcard-top" }, [
         window.SB ? SB.chip(b.key) : h("code", { class: "bchip", style: "background:" + b.color }, [b.key]),
         h("span", { class: "bcat" }, [b.category])
@@ -105,7 +99,7 @@
       out.push(h("section", { class: "lp-card" }, [
         h("h3", { class: "lp-h" }, [h("span", { class: "lp-ico" }, ["💻"]), "Worked examples"]),
         h("div", { class: "wex-list" }, d.examples.map(function (ex) {
-          return h("div", { class: "wex" }, [
+          return h("div", { class: "wex", "data-code": ex.code, "data-cat": S.strand }, [
             h("div", { class: "wex-t" }, [ex.title]),
             window.SB ? SB.render(ex.code) : h("pre", { class: "wex-code" }, [ex.code]),
             h("p", { class: "wex-n" }, ["→ " + ex.note])

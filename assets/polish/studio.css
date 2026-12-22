@@ -1,0 +1,4 @@
+/* The editor in GradeNext's colors */
+:root { --brand: linear-gradient(110deg, #7F5DF9, #FF6AC6); --orange: #7F5DF9; } :root[data-theme='light'] { --page: #F9FAFB; --ink: #2D1151; --soft: #5B4A6B; --violet: #703D84; --orange: #7F5DF9; } :root[data-theme='dark'] { --page: #131a26; }
+body, [data-theme='light'] body { background: var(--page); } #page { height: 100%; padding: 8px 12px; box-sizing: border-box; overflow: hidden; } .sx { height: 100%; }
+.playing #page { display: grid; place-items: center; } .playing .player { width: 100%; max-width: min(100%, calc((100vh - 90px) * 4 / 3)); }

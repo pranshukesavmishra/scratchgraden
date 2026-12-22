@@ -22,7 +22,7 @@
         if (lines.length >= 4 && lines.length <= 12) {
           seen[s.conceptKey] = 1;
           out.push({ id: s.conceptKey + "-" + i, sid: id, n: s.n, concept: s.concept,
-                     strandColor: s.strandColor, title: exs[i].title, note: exs[i].note,
+                     strandColor: s.strandColor, strand: s.strand, title: exs[i].title, note: exs[i].note,
                      lines: lines });
           break;
         }
@@ -77,6 +77,7 @@
     } catch (e) {}
   }
 
+  var drag = null;
   function starRow(n, big) {
     return h("span", { class: "pz-stars" + (big ? " big" : "") },
       [1, 2, 3].map(function (i) { return h("span", { class: i <= n ? "on" : "" }, ["★"]); }));
@@ -128,7 +129,7 @@
     var total3 = bank.filter(function (p) { return mine[p.id] === 3; }).length;
     return h("section", { class: "c-hero" }, [
       h("h1", {}, ["🧩 Code Puzzles — Level " + GN.level()]),
-      h("p", {}, ["Every puzzle is a real script, chopped up and shuffled. Click the blocks in the right order to rebuild it — no mistakes earns 3 stars."]),
+      h("p", {}, ["Every puzzle is a real script, chopped up and shuffled. Click or drag the blocks in the right order to rebuild it — no mistakes earns 3 stars."]),
       h("p", { class: "gn-hero-prog" }, [
         h("b", {}, [String(solved)]), " of " + bank.length + " puzzles solved · ",
         h("b", {}, [String(total3)]), " perfect ★★★"
@@ -171,10 +172,11 @@
 
     /* the script assembling, rendered as real blocks */
     var built = p.lines.slice(0, pz.placed).join("\n");
-    wrap.appendChild(h("div", { class: "pz-board" }, [
+    wrap.appendChild(h("div", { class: "pz-board", ondragover: function (e) { if (drag) { e.preventDefault(); e.currentTarget.classList.add("over"); } },
+      ondragleave: function (e) { e.currentTarget.classList.remove("over"); }, ondrop: function (e) { e.preventDefault(); e.currentTarget.classList.remove("over"); if (drag) drag(); } }, [
       h("div", { class: "pz-board-h" }, ["Your script"]),
       pz.placed ? (window.SB ? SB.render(built) : h("pre", {}, [built]))
-                : h("div", { class: "pz-board-empty" }, ["Click the first block below to start building…"])
+                : h("div", { class: "pz-board-empty" }, ["Drag or click the first block to start building…"])
     ]));
 
     if (pz.done) {
@@ -183,6 +185,7 @@
         h("div", { class: "pz-done-emoji" }, [st === 3 ? "🏆" : "🎉"]),
         h("h2", {}, [st === 3 ? "Perfect build!" : "Puzzle solved!"]),
         starRow(st, true),
+        h("div", { class: "pz-run", "data-code": p.lines.join("\n"), "data-cat": p.strand || "" }),
         h("p", { class: "pz-note" }, ["→ " + p.note]),
         h("div", { class: "quiz-actions" }, [
           h("button", { class: "btn primary big", onclick: function () {
@@ -197,7 +200,9 @@
     } else {
       var tray = h("div", { class: "pz-tray" });
       pz.tray.forEach(function (chip) {
-        var btn = h("button", { class: "pz-chip", onclick: function () { clickChip(chip, btn); } });
+        var btn = h("button", { class: "pz-chip", draggable: "true", onclick: function () { clickChip(chip, btn); },
+          ondragstart: function (e) { e.dataTransfer.setData("text/plain", chip.text); e.dataTransfer.effectAllowed = "move"; drag = function () { clickChip(chip, btn); }; btn.classList.add("held"); },
+          ondragend: function () { drag = null; btn.classList.remove("held"); } });
         btn.appendChild(window.SB ? SB.chip(chip.text) : h("code", {}, [chip.text]));
         tray.appendChild(btn);
       });
