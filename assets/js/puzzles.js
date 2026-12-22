@@ -129,7 +129,7 @@
     var total3 = bank.filter(function (p) { return mine[p.id] === 3; }).length;
     return h("section", { class: "c-hero" }, [
       h("h1", {}, ["🧩 Code Puzzles — Level " + GN.level()]),
-      h("p", {}, ["Every puzzle is a real script, chopped up and shuffled. Click or drag the blocks in the right order to rebuild it — no mistakes earns 3 stars."]),
+      h("p", {}, ["Drag the blocks into the right order. No mistakes earns 3 stars."]),
       h("p", { class: "gn-hero-prog" }, [
         h("b", {}, [String(solved)]), " of " + bank.length + " puzzles solved · ",
         h("b", {}, [String(total3)]), " perfect ★★★"

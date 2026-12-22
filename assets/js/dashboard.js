@@ -221,9 +221,9 @@
 
     main.appendChild(h("section", { class: "c-hero dash-hero" }, [
       h("h1", {}, ["Scratch Academy by GradeNext"]),
-      h("p", {}, ["A complete teaching system for ages 7–12: " + P.meta.sessionCount +
-                  " lesson-planned sessions, " + P.meta.projectCount + " guided projects and " +
-                  P.meta.exerciseCount + " exercises — with assessment and parent reports built in."])
+      h("p", {}, ["Ages 7–12 · " + P.meta.sessionCount +
+                  " sessions · " + P.meta.projectCount + " guided projects · " +
+                  P.meta.exerciseCount + " exercises"])
     ]));
 
     main.appendChild(continueCard());

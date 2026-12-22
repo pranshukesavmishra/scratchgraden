@@ -109,8 +109,7 @@
     main.appendChild(h("section", { class: "c-hero" }, [
       h("h1", {}, ["The Scratch Academy curriculum"]),
       h("p", {}, [P.meta.sessionCount + " sessions · " + P.meta.levelCount + " levels · " +
-                  P.meta.conceptCount + " concepts · every session is a full " + P.meta.minutes +
-                  "-minute lesson plan with objectives, teaching script, assessment and homework."]),
+                  P.meta.conceptCount + " concepts"]),
       GN.active() ? h("p", { class: "gn-hero-prog" }, [
         h("b", {}, [GN.active().name]), " has completed ", h("b", {}, [String(st.done)]),
         " of " + st.total + " sessions."

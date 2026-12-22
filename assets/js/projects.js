@@ -72,9 +72,8 @@
     var steps = Object.keys(R.projects).reduce(function (a, k) { return a + R.projects[k].stepCount; }, 0);
     wrap.appendChild(h("section", { class: "c-hero rpi-hero" }, [
       h("div", { class: "rpi-hero-badge" }, ["★ Ready-made · real projects"]),
-      h("h1", {}, ["The Real Project Library 🚀"]),
-      h("p", {}, [total + " complete, professionally-made Scratch projects — " + steps +
-        " guided steps in all. Every project shows the real finished game you're building, then walks you through it step by step. Pick a path and start creating!"]),
+      h("h1", {}, ["🚀 The Real Project Library"]),
+      h("p", {}, [total + " real projects · " + steps + " guided steps"]),
       h("p", { class: "rpi-hero-src" }, ["Imported from the ",
         h("a", { href: "https://projects.raspberrypi.org", target: "_blank", rel: "noopener" }, ["Raspberry Pi Foundation / Code Club"]),
         " open curriculum · CC BY-SA 4.0"])

@@ -33,7 +33,7 @@
     if(/crystal/.test(n))return"💎";if(/griffin/.test(n))return"🦅";if(/star/.test(n))return"⭐";
     if(/bowl/.test(n))return"🥣";if(/apple/.test(n))return"🍎";if(/banana/.test(n))return"🍌";
     if(/rocket/.test(n))return"🚀";if(/robot/.test(n))return"🤖";if(/rock/.test(n))return"🪨";
-    if(/donut/.test(n))return"🍩";if(/shark/.test(n))return"🦈";if(/jelly/.test(n))return"🎐";
+    if(/gem|crystal|diamond/.test(n))return"💎";if(/donut/.test(n))return"🍩";if(/shark/.test(n))return"🦈";if(/jelly/.test(n))return"🎐";
     if(/puffer/.test(n))return"🐡";if(/fish/.test(n))return"🐟";if(/diver/.test(n))return"🤿";
     if(/octopus/.test(n))return"🐙";if(/crab/.test(n))return"🦀";if(/watermelon/.test(n))return"🍉";
     if(/cake/.test(n))return"🎂";if(/gobo/.test(n))return"👾";if(/mouse/.test(n))return"🐭";

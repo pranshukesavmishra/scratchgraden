@@ -122,7 +122,7 @@
     var wrap = h("div", {});
     wrap.appendChild(h("section", { class: "c-hero" }, [
       h("h1", {}, ["🃏 Flashcards — Level " + GN.level()]),
-      h("p", {}, ["All the coding words from your sessions, on flip cards that remember which ones you find hard and bring them back at just the right time."]),
+      h("p", {}, ["Flip cards for every coding word. Hard ones come back more often."]),
       h("div", { class: "fc-counts" }, [
         h("span", { class: "fc-count new" }, [h("b", {}, [String(c.fresh)]), " new"]),
         h("span", { class: "fc-count learning" }, [h("b", {}, [String(c.learning)]), " learning"]),
@@ -132,8 +132,8 @@
     ]));
     wrap.appendChild(h("div", { class: "fc-cta" }, c.due
       ? [h("button", { class: "btn primary big", onclick: function () { startStudy(false); } },
-           ["▶ Study now — " + Math.min(15, c.due) + " cards"]),
-         h("button", { class: "btn ghost", onclick: function () { startStudy(true); } }, ["🔀 Practice everything"])]
+           ["▶ Study " + Math.min(15, c.due) + " cards"]),
+         h("button", { class: "btn ghost", onclick: function () { startStudy(true); } }, ["🔀 Practice all"])]
       : [h("div", { class: "fc-alldone" }, ["🎉 Nothing is due today — your memory is up to date. Come back tomorrow!"]),
          h("button", { class: "btn ghost", onclick: function () { startStudy(true); } }, ["🔀 Practice anyway"])]));
 

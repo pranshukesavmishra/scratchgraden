@@ -182,12 +182,12 @@
     if (GN.isTutor()) {
       return h("div", { class: "mode-banner tutor no-print" }, [
         h("b", {}, ["👩‍🏫 Tutor Mode"]),
-        " — solutions, answers and teaching notes are visible. Switch to Student Mode before sharing your screen.",
+        " · answers are visible",
         h("button", { class: "linkish", onclick: function () { GN.setRole("student"); location.reload(); } }, ["Switch to Student"])
       ]);
     }
     return h("div", { class: "mode-banner student no-print" }, [
-      h("b", {}, ["🧒 Student Mode"]), " — solutions are hidden so you can work it out yourself."
+      h("b", {}, ["🧒 Student Mode"]), " · solutions are hidden"
     ]);
   }
 

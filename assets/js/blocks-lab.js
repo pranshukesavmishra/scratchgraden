@@ -46,7 +46,7 @@
   }
 
   function toolbar() {
-    var q = h("input", { class: "c-search", type: "search", placeholder: "🔎 Search blocks (e.g. clone, score, touching)" });
+    var q = h("input", { class: "c-search", type: "search", placeholder: "🔎 Search blocks (move, say, touching)" });
     q.value = filter.q;
     q.addEventListener("input", function () {
       filter.q = q.value.toLowerCase();
@@ -84,7 +84,7 @@
 
     main.appendChild(h("section", { class: "c-hero" }, [
       h("h1", {}, ["🧪 Block Lab"]),
-      h("p", {}, ["The complete Scratch palette — all " + P.meta.blockCount + " blocks — with what each one does, an example you can copy, and the mistake to avoid. " +
+      h("p", {}, ["Every Scratch block with a moving example. " +
                   (GN.isTutor() && GN.active() ? GN.active().name + " has unlocked " + nUn + " so far."
                                                : "You have unlocked " + nUn + " so far.")])
     ]));

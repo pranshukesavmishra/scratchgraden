@@ -399,7 +399,7 @@
 
   /* a block card for students — same detail, shown as a real Scratch block */
   function studentBlockCard(b) {
-    return h("div", { class: "bcard", style: "--bc:" + b.color }, [
+    return h("div", { class: "bcard", style: "--bc:" + b.color, "data-demo": b.key }, [
       h("div", { class: "bcard-top" }, [
         window.SB ? SB.chip(b.key) : h("code", { class: "bchip", style: "background:" + b.color }, [b.key]),
         h("span", { class: "bcat" }, [b.category])
