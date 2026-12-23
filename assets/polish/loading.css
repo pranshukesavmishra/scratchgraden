@@ -1,0 +1,4 @@
+/* the loading picture (assets/polish/logo.js) */
+.ld { position: relative; display: grid; place-items: center; } .ld .gn-mark { position: relative; width: var(--ld, 130px); height: auto; overflow: visible; animation: ld-float 2.8s ease-in-out infinite; } .ld .orbit { position: absolute; width: 235%; left: -67.500%; top: 50%; overflow: visible; transform: translateY(-50%) rotate(-13deg); animation: ld-in .7s .75s both; pointer-events: none; }
+.ld .tas { transform-box: fill-box; transform-origin: 50% 0; animation: ld-swing 1.7s ease-in-out infinite; } @keyframes ld-float { 50% { transform: translateY(-6%); } } @keyframes ld-in { from { opacity: 0; } } @keyframes ld-swing { 25% { transform: rotate(9deg); } 75% { transform: rotate(-9deg); } }
+@media (prefers-reduced-motion: reduce) { .ld .orbit { display: none; } .ld *, .ld .gn-mark { animation: none !important; } }

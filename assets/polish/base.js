@@ -91,23 +91,12 @@
   });
 
   /* ---- the opening screen: once per visit, no words ---- */
-  w.GNP = { svg: svg, ui: function (k) { return svg(UI[k]); }, icon: mark, logo: LOGO };
+  w.GNP = { svg: svg, ui: function (k) { return svg(UI[k]); }, icon: mark, logo: w.GN_LOGO };
   var seen; try { seen = sessionStorage.getItem("gn_open"); sessionStorage.setItem("gn_open", "1"); } catch (e) {}
   if (!seen && document.getElementById("app")) {
     var b = document.createElement("div"); b.id = "boot"; b.setAttribute("role", "img"); b.setAttribute("aria-label", "Scratch Academy by GradeNext is loading");
-    b.innerHTML = LOGO("bt") + '<div class="bar0"><i></i></div>'; document.body.appendChild(b);
+    b.innerHTML = w.GN_LOADING("bt"); document.body.appendChild(b);
     var calm = w.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    setTimeout(function () { b.className = "out"; setTimeout(function () { b.remove(); }, 650); }, calm ? 0 : 1900);
-  }
-
-  /* The mark: two Scratch blocks snap into an S under the graduation cap, in GradeNext purple and pink. */
-  function LOGO(id) {
-    return '<svg class="gn-mark" viewBox="0 0 72 76" aria-hidden="true"><defs>' +
-      '<linearGradient id="' + id + 'a" x1="8" y1="18" x2="52" y2="54" gradientUnits="userSpaceOnUse"><stop stop-color="#FF8AC9"/><stop offset=".55" stop-color="#F5007E"/><stop offset="1" stop-color="#C4006B"/></linearGradient>' +
-      '<linearGradient id="' + id + 'b" x1="20" y1="42" x2="60" y2="76" gradientUnits="userSpaceOnUse"><stop stop-color="#A78BFF"/><stop offset=".55" stop-color="#7F5DF9"/><stop offset="1" stop-color="#5B34D6"/></linearGradient>' +
-      '<linearGradient id="' + id + 'c" x1="6" y1="2" x2="66" y2="30" gradientUnits="userSpaceOnUse"><stop stop-color="#A169B7"/><stop offset="1" stop-color="#5A2F6B"/></linearGradient></defs>' +
-      '<g class="b1"><path d="M22 20H50a4 4 0 0 1 4 4v6a3 3 0 0 1-3 3H28.500a3.500 3.500 0 0 0 0 7H31v3.200c0 1 .8 1.600 1.700 1.300a4.600 4.600 0 1 1 0 6.200c-.9-.4-1.700.2-1.700 1.200V54h-5A17 17 0 0 1 22 20z" fill="url(#' + id + 'a)"/></g><g class="b2"><path d="M34 54v-1c4 2.800 10-.2 10-5.200S38.200 40.500 34 42.600V40h12a17 17 0 0 1 4 34H16a4 4 0 0 1-4-4v-5a4 4 0 0 1 4-4h27.500a3.500 3.500 0 0 0 0-7z" fill="url(#' + id + 'b)"/></g>' +
-      '<g class="b0"><path d="M33.600 1.500a6 6 0 0 1 4.800 0L67 13.300a3 3 0 0 1 0 5.500L38.400 30.600a6 6 0 0 1-4.800 0L5 18.800a3 3 0 0 1 0-5.500z" fill="url(#' + id + 'c)" class="cap"/></g>' +
-      '<g class="tas"><path d="M36 16l27.500 5v14" fill="none" stroke="#FBBF24" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"/><path d="M63.500 34l-4 11h8z" fill="#FBBF24" stroke="#FBBF24" stroke-width="2" stroke-linejoin="round"/></g></svg>';
+    setTimeout(function () { b.className = "out"; setTimeout(function () { b.remove(); }, 650); }, calm ? 0 : 2300);
   }
 })(window);

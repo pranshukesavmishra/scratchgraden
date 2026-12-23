@@ -26,15 +26,16 @@
           h("div", { class: "sess-meta" }, [
             h("span", { class: "strand-dot", style: "background:" + s.strandColor }),
             h("span", { class: "sess-concept" }, [s.concept]),
-            c ? h("span", { class: "sess-content" }, [(c.kind === "project" ? "🚀 " : "🎮 ") + c.title]) : h("span", { class: "sess-content build" }, ["🛠 Build session"])
+            c ? h("span", { class: "sess-content" }, ["🎮 " + c.title + (s.tough ? " · " + s.tough.title : "")]) : h("span", { class: "sess-content build" }, ["🛠 Build session"])
           ])
         ])
       ]),
       h("div", { class: "sess-side" }, [
-        h("div", { class: "sess-stages", title: "Learn · Recall Test · Build" }, [
+        h("div", { class: "sess-stages", title: "Learn · Recall Test · Easy build · Tough build" }, [
           h("span", { class: "sdot" + (stg.learn ? " on" : ""), title: "Learn" }, ["📖"]),
           h("span", { class: "sdot" + (stg.quiz ? " on" : ""), title: "Recall Test" }, ["🧠"]),
-          h("span", { class: "sdot" + (stg.apply ? " on" : ""), title: "Build" }, ["🛠"])
+          h("span", { class: "sdot" + (stg.apply ? " on" : ""), title: "Easy build" }, ["🛠"]),
+          s.tough ? h("span", { class: "sdot" + (stg.tough ? " on" : ""), title: "Tough build" }, ["🏆"]) : null
         ]),
         h("a", { class: "sess-plan", href: "lesson.html?s=" + s.id, title: "Tutor lesson plan" }, ["👩‍🏫 Plan"])
       ])
@@ -49,7 +50,7 @@
       if (filter.show === "done" && statusOf(id) !== "done") return false;
       if (filter.show === "todo" && statusOf(id) === "done") return false;
       if (filter.q) {
-        var hay = (s.title + " " + s.concept + " " + (s.content ? s.content.title : "")).toLowerCase();
+        var hay = (s.title + " " + s.concept + " " + (s.content ? s.content.title : "") + " " + (s.tough ? s.tough.title : "")).toLowerCase();
         if (hay.indexOf(filter.q) < 0) return false;
       }
       return true;

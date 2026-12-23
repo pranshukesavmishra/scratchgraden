@@ -12,13 +12,7 @@
   var LEVEL_OF = {};
   (function () {
     var P = window.GN_PLATFORM;
-    if (P && P.sessions) Object.keys(P.sessions).forEach(function (id) {
-      var s = P.sessions[id];
-      if (s.content && s.content.kind === "project") {
-        var cur = LEVEL_OF[s.content.ref];
-        LEVEL_OF[s.content.ref] = cur ? Math.min(cur, s.level) : s.level;
-      }
-    });
+    if (P && P.projectLevels) LEVEL_OF = P.projectLevels;
   })();
   function projLevel(slug) { return LEVEL_OF[slug] || 2; }
   var app;
@@ -99,7 +93,26 @@
       sec.appendChild(row);
       wrap.appendChild(sec);
     });
+    quickGames(wrap, LV);
     return wrap;
+  }
+
+  /* the original mini games, open for extra practice */
+  function quickGames(wrap, LV) {
+    var P = window.GN_PLATFORM, C = window.GN_COURSE;
+    if (!C || !P.practice) return;
+    var ids = Object.keys(C.exercises).filter(function (id) { return /E[12]$/.test(id) && P.practice[id] === LV; });
+    if (!ids.length) return;
+    var row = h("div", { class: "rpi-row qg-row" });
+    ids.forEach(function (id) {
+      var m = /^S(\d+)E(\d)$/.exec(id), n = (m[1] - 1) * 3 + (m[2] - 1), e = C.exercises[id];
+      row.appendChild(h("a", { class: "bt-card", href: "exercise.html?ex=" + id }, [
+        h("span", { class: "cov", style: "background-image:url(assets/library/exercises.webp);background-size:1000% 900%;background-position:" + n % 10 / 9 * 100 + "% " + Math.floor(n / 10) / 8 * 100 + "%" }),
+        h("b", {}, [e.title.replace(/^Home Task\s*[—-]\s*/, "")])
+      ]));
+    });
+    wrap.appendChild(h("section", { class: "rpi-path" }, [
+      h("div", { class: "rpi-path-head" }, [h("span", { class: "rpi-path-emoji" }, ["🎮"]), h("div", {}, [h("h2", {}, ["Quick Games"]), h("p", {}, ["Small extra builds for practice."])])]), row]));
   }
 
   function projCard(p) {

@@ -168,10 +168,21 @@
 
     /* ---------- the Learn -> Practice -> Apply journey ---------- */
     markLearned: function (sessionId, studentId) {
-      return this.saveSession(sessionId, { learned: true, status: "started" }, studentId);
+      return this.step(sessionId, { learned: true }, studentId);
     },
     markApplied: function (sessionId, studentId) {
-      return this.saveSession(sessionId, { applied: true, status: "started" }, studentId);
+      return this.step(sessionId, { applied: true }, studentId);
+    },
+    markTough: function (sessionId, studentId) {
+      return this.step(sessionId, { tough: true, applied: true }, studentId);
+    },
+    /* one more step done: Learn + Recall Test + easy build completes the session (and never undoes it) */
+    step: function (sessionId, rec, studentId) {
+      var r = this.saveSession(sessionId, rec, studentId);
+      if (!r) return r;
+      var all = r.learned && r.quiz && r.quiz.passed && r.applied;
+      var st = r.status === "done" || all ? "done" : "started";
+      return r.status === st ? r : this.saveSession(sessionId, { status: st }, studentId);
     },
     /* record a Recall Test attempt; keeps the best score */
     saveQuiz: function (sessionId, score, total, passMark, studentId) {
@@ -182,7 +193,7 @@
       q.total = total;
       if (score > q.best) q.best = score;
       q.passed = q.best >= passMark;
-      return this.saveSession(sessionId, { quiz: q, status: "started" }, studentId);
+      return this.step(sessionId, { quiz: q }, studentId);
     },
     /* which of the three stages are done */
     stages: function (sessionId, studentId) {
@@ -191,6 +202,7 @@
         learn: !!r.learned,
         quiz: !!(r.quiz && r.quiz.passed),
         apply: !!r.applied,
+        tough: !!r.tough,
         quizBest: r.quiz ? r.quiz.best : null,
         quizTotal: r.quiz ? r.quiz.total : null,
         attempts: r.quiz ? r.quiz.attempts : 0,
@@ -200,8 +212,8 @@
     /* percent through the 3-stage journey for one session */
     journeyPct: function (sessionId, studentId) {
       var s = this.stages(sessionId, studentId), n = 0;
-      if (s.learn) n++; if (s.quiz) n++; if (s.apply) n++;
-      return Math.round((n / 3) * 100);
+      if (s.learn) n++; if (s.quiz) n++; if (s.apply) n++; if (s.tough) n++;
+      return Math.round((n / 4) * 100);
     },
 
     /* ---------- derived stats ---------- */

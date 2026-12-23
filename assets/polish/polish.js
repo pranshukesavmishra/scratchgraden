@@ -1,5 +1,6 @@
 // Scratch Academy polish, part 2: moving pictures for every block, the recorded voice, soft counters.
 import { Demo, demoCode, demoStart, SCENE_OF } from '../app/demo.js'
+import { draw } from '../app/blocks.js'
 import { say, hush, unlock, setVoice } from '../app/ui.js'
 
 const P = window.GN_PLATFORM, calm = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -51,6 +52,7 @@ function count(e) {
 function look() {
   for (const c of running.keys()) if (!c.isConnected) stop(c)
   document.querySelectorAll('[data-demo], [data-code]').forEach(dress)
+  document.querySelectorAll('[data-blocks]').forEach((e) => { if (!e.gn) { e.gn = 1; const s = draw(e.dataset.blocks); s.setAttribute('width', s.dataset.w * 0.8); s.removeAttribute('height'); e.append(s) } })
   document.querySelectorAll('.tile-n, .rep-num b').forEach(count)
 }
 let soon = 0

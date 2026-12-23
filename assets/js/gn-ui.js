@@ -176,6 +176,31 @@
     ]);
   }
 
+  /* Learn, Recall Test, Easy build, Tough build */
+  function journey(S, active, extra) {
+    var st = GN.stages(S.id);
+    var steps = [
+      { key: "learn", label: "Learn", icon: "📖", href: "learn.html?s=" + S.id, done: st.learn },
+      { key: "quiz", label: "Recall Test", icon: "🧠", href: "quiz.html?s=" + S.id, done: st.quiz }
+    ];
+    if (S.content) steps.push({ key: "apply", label: S.tough ? "Easy build" : "Build it", icon: "🛠", href: S.content.href, done: st.apply });
+    if (S.tough) steps.push({ key: "tough", label: "Tough build", icon: "🏆", href: S.tough.href, done: st.tough });
+    return h("div", { class: "journey no-print j" + steps.length }, steps.map(function (s, i) {
+      return h("a", { class: "jstep" + (s.key === active ? " on" : "") + (s.done ? " done" : ""), href: s.href }, [
+        h("span", { class: "jn" }, [s.done ? "✓" : String(i + 1)]),
+        h("span", { class: "jlabel" }, [s.icon + " " + s.label]),
+        i < steps.length - 1 ? h("span", { class: "jarrow" }, ["→"]) : null
+      ]);
+    }).concat(extra || []));
+  }
+  /* the picture of a build, cut from its sheet */
+  function cover(c, cls) {
+    var m = c && /^(L\d)S\d+([ET])$/.exec(c.ref || "");
+    if (!m) return null;
+    var k = m[1] + m[2], rows = (w.GN_PLATFORM.coverRows || {})[k] || 1, x = c.cover % 10, y = Math.floor(c.cover / 10);
+    return h("span", { class: "cov " + (cls || ""), role: "img", "aria-label": c.title, style: "background-image:url(assets/library/covers-" + k + ".webp);background-size:1000% " + rows * 100 + "%;background-position:" + x / 9 * 100 + "% " + (rows > 1 ? y / (rows - 1) * 100 : 0) + "%" });
+  }
+
   /* A banner making the current mode obvious, used on pages that gate content. */
   function modeBanner() {
     var GN = w.GN;
@@ -316,15 +341,12 @@
       items.push({ t: "Block", label: k, sub: b.category,
                    href: "blocklab.html?q=" + encodeURIComponent(k) });
     });
+    if (P) P.order.forEach(function (sid) {
+      var s = P.sessions[sid]; if (!tutor && s.level !== LV) return;
+      [s.content, s.tough].forEach(function (c) { if (c && c.story) items.push({ t: "Build", label: c.title, sub: "L" + s.level + " S" + s.n + " · " + c.difficulty, href: c.href }); });
+    });
     if (R && R.projects) {
-      var projLv = {};
-      if (P && P.sessions) Object.keys(P.sessions).forEach(function (id) {
-        var s = P.sessions[id];
-        if (s.content && s.content.kind === "project") {
-          var cur = projLv[s.content.ref];
-          projLv[s.content.ref] = cur ? Math.min(cur, s.level) : s.level;
-        }
-      });
+      var projLv = (P && P.projectLevels) || {};
       Object.keys(R.projects).forEach(function (k) {
         if (!tutor && (projLv[k] || 2) !== LV) return;
         var p = R.projects[k];
@@ -418,7 +440,7 @@
     ]);
   }
 
-  w.GNUI = { h: h, shade: shade, bar: bar, ring: ring, header: header, footer: footer,
+  w.GNUI = { h: h, journey: journey, cover: cover, shade: shade, bar: bar, ring: ring, header: header, footer: footer,
              studentSwitcher: studentSwitcher, addStudentFlow: addStudentFlow, emptyState: emptyState,
              roleSwitch: roleSwitch, modeBanner: modeBanner, logoEl: logoEl, levelSwitch: levelSwitch,
              lockedHTML: lockedHTML,

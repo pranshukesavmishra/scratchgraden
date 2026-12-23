@@ -4,20 +4,32 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Studio · Scratch Academy by GradeNext</title>
 <script>try{var t=localStorage.getItem('gn_theme');document.documentElement.dataset.theme=t==='dark'?'dark':'light'}catch(e){}</script>
-<link rel="stylesheet" href="assets/app/app.css"><link rel="stylesheet" href="assets/polish/studio.css">
+<link rel="stylesheet" href="assets/app/app.css"><link rel="stylesheet" href="assets/polish/studio.css"><link rel="stylesheet" href="assets/polish/loading.css">
 </head>
 <body>
-<main id="page"><div class="loading"><i></i><i></i><i></i></div></main>
+<script src="assets/polish/logo.js"></script>
+<main id="page"><script>document.write('<div class="loading">' + GN_LOADING("st") + '</div>')</script></main>
+<script src="assets/js/builds.js"></script>
 <script type="module">
-// studio.html#edit/S1E1 | #edit/chatbot | #edit/new | #solved/S1E1 | #play/done/S1E1
+// studio.html#edit/L1S3E | #edit/S1E1 | #edit/chatbot | #edit/new | #solved/L1S3E | #play/done/L1S3E
 import { studio, player } from './assets/app/studio.js'
-const [what, ...rest] = decodeURIComponent(location.hash.slice(1)).split('/'), id = rest.join('/'), host = document.getElementById('page')
+import { steps } from './assets/polish/steps.js'
+const [what, ...rest] = decodeURIComponent(location.hash.slice(1)).split('/'), id = rest.join('/'), host = document.getElementById('page'), b = (window.GN_BUILDS ?? {})[id]
 const tutor = (() => { try { return localStorage.getItem('gn_role') === 'tutor' } catch { return false } })()
-const name = id === 'new' ? 'My project' : id
-try {
-  if (what === 'play') { document.body.classList.add('playing'); const s = await player(host, id); s.flag?.() }
-  else await studio(host, { key: (what === 'solved' ? 'done-' : 'ex-') + id, title: name, start: id === 'new' ? null : (what === 'solved' ? 'done/' : 'start/') + id, finished: tutor && what !== 'solved' && /^S\d/.test(id) ? 'done/' + id : undefined })
-} catch (e) { console.error(e); host.innerHTML = '<div class="loading"><p>This project could not open. Please reload the page.</p></div>' }
+async function open() {
+  if (what === 'play') { document.body.classList.add('playing'); const s = await player(host, id); s.flag?.(); return }
+  const solved = what === 'solved'
+  await studio(host, { key: (solved ? 'done-' : 'ex-') + id, title: b?.title ?? (id === 'new' ? 'My project' : id), start: id === 'new' ? null : (solved ? 'done/' : 'start/') + id, steps: b && !solved ? steps(id, b) : undefined, extra: b?.ext, finished: tutor && !solved && (b || /^S\d/.test(id)) ? 'done/' + id : undefined })
+}
+// Anything that goes wrong while opening shows a friendly note and a button that really tries again.
+async function start() {
+  try { await open() } catch (e) {
+    console.error(e)
+    host.innerHTML = '<div class="oops"><img src="assets/img/sprites/cat.svg" alt=""><h2>That did not open</h2><p>Check the internet, then try again. Your saved work is safe.</p><button class="btn main" type="button">Try again</button></div>'
+    host.querySelector('button').onclick = () => location.reload()
+  }
+}
+start()
 </script>
 </body>
 </html>

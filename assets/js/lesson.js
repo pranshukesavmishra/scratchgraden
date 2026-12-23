@@ -28,24 +28,9 @@
                         text.slice(i + 1).trim()]);
   }
 
-  /* the student's 3-stage journey, shown so the tutor can see where they are */
   function journeyBar() {
     var st = GN.stages(S.id);
-    var steps = [
-      { n: 1, label: "Learn", icon: "📖", href: "learn.html?s=" + S.id, done: st.learn },
-      { n: 2, label: "Recall Test", icon: "🧠", href: "quiz.html?s=" + S.id, done: st.quiz },
-      { n: 3, label: "Build it", icon: "🛠", href: S.content ? S.content.href : "#", done: st.apply, apply: true }
-    ];
-    return h("div", { class: "journey" }, steps.map(function (s, i) {
-      return h("a", { class: "jstep" + (s.done ? " done" : ""), href: s.href,
-        onclick: s.apply && S.content ? function () { GN.markApplied(S.id); } : null }, [
-        h("span", { class: "jn" }, [s.done ? "✓" : String(s.n)]),
-        h("span", { class: "jlabel" }, [s.icon + " " + s.label]),
-        i < 2 ? h("span", { class: "jarrow" }, ["→"]) : null
-      ]);
-    }).concat([
-      st.quizBest != null ? h("span", { class: "jscore" }, ["Recall Test best: " + st.quizBest + "/" + st.quizTotal]) : null
-    ]));
+    return U.journey(S, "", [st.quizBest != null ? h("span", { class: "jscore" }, ["Recall Test best: " + st.quizBest + "/" + st.quizTotal]) : null].filter(Boolean));
   }
 
   /* ---------------- header block ---------------- */
@@ -81,37 +66,14 @@
     ]);
   }
 
-  /* ---------------- the build (content link) ---------------- */
-  function buildCard() {
-    var c = S.content;
-    if (!c) {
-      return card("Today's build", "🛠", [
-        h("p", { class: "lp-note" }, ["This is an open build / consolidation session — the child works on their own project. Use the run sheet and the homework below."])
-      ], "lp-build");
-    }
+  /* ---------------- today's builds ---------------- */
+  function buildCard(c, name) {
     var kids = [
-      h("div", { class: "lp-buildrow" }, [
-        h("span", { class: "lp-buildemoji" }, [c.emoji || "🎮"]),
-        h("div", {}, [
-          h("div", { class: "lp-buildtitle" }, [c.title]),
-          h("div", { class: "lp-buildmeta" }, [
-            (c.kind === "project" ? "Guided project" : "Exercise") +
-            (c.steps ? " · " + c.steps + (c.kind === "project" ? " steps" : " hints") : "") +
-            (c.difficulty ? " · " + c.difficulty : "") + " · " + c.source
-          ])
-        ])
-      ]),
-      h("a", { class: "btn primary block big", href: c.href }, ["▶ Open the build"])
+      h("a", { class: "bt-card", href: c.href }, [U.cover(c), h("b", {}, [c.title]), h("span", { class: "bt-s" }, [c.story])]),
+      h("a", { class: "btn primary block", href: c.href }, ["▶ Open the build"])
     ];
-    if (c.studentOpen) kids.push(h("a", { class: "btn ghost block", href: c.studentOpen }, ["✏️ Open the student’s starter"]));
-    if (GN.isTutor() && c.tutorOpen) {
-      kids.push(h("div", { class: "tutor-only" }, [
-        h("div", { class: "tutor-only-h" }, ["👩‍🏫 Tutor only"]),
-        h("a", { class: "btn ghost block", href: c.tutorOpen }, ["🔍 Open the finished code (solution)"]),
-        h("p", { class: "lp-note" }, ["Do not share this screen with the student."])
-      ]));
-    }
-    return card("Today's build", "🛠", kids, "lp-build");
+    if (GN.isTutor()) kids.push(h("a", { class: "btn ghost block", href: "exercise.html?build=" + c.ref + "&show=done" }, ["🔍 Finished code (tutor only)"]));
+    return card(name, name === "Tough build" ? "🏆" : "🛠", kids, "lp-build");
   }
 
   function mdBold(t) {
@@ -126,12 +88,12 @@
     out.push(card("The content to teach — " + S.concept, "\uD83D\uDCD7", [
       h("div", { class: "deep-text" }, d.explain.map(function (p) { return h("p", { html: mdBold(p) }); })),
       h("div", { class: "deep-why" }, [h("b", {}, ["Why it matters: "]), d.why]),
-      h("div", { class: "deep-real" }, [h("b", {}, ["Real-world link: "]), d.real])
+      d.real ? h("div", { class: "deep-real" }, [h("b", {}, ["Real-world link: "]), d.real]) : null
     ]));
     if (d.examples && d.examples.length) {
       out.push(card("Worked examples to demonstrate", "\uD83D\uDCBB", [
         h("div", { class: "wex-list" }, d.examples.map(function (ex) {
-          return h("div", { class: "wex" }, [
+          return h("div", { class: "wex", "data-code": ex.code, "data-cat": S.strand }, [
             h("div", { class: "wex-t" }, [ex.title]),
             window.SB ? SB.render(ex.code) : h("pre", { class: "wex-code" }, [ex.code]),
             h("p", { class: "wex-n" }, ["\u2192 " + ex.note])
@@ -145,29 +107,6 @@
       ], "lp-hw"));
     }
     return out;
-  }
-
-  /* the staged build the student works through */
-  function briefCard() {
-    var c = S.content;
-    if (!c || !c.brief) return null;
-    var b = c.brief;
-    var kids = [h("p", { class: "lp-note" }, [
-      "The student works through these " + b.stages.length + " stages (about " + b.minutes +
-      " minutes, " + b.taskCount + " tasks). Use the checkpoints to see whether they are on track."])];
-    b.stages.forEach(function (st, i) {
-      kids.push(h("details", { class: "stage" }, [
-        h("summary", {}, [
-          h("span", { class: "stage-n" }, [String(i + 1)]),
-          h("span", { class: "stage-t" }, [st.title]),
-          h("span", { class: "stage-m" }, [st.minutes + " min"])
-        ]),
-        h("p", { class: "stage-goal" }, [st.goal]),
-        h("ul", { class: "stage-tasks" }, st.tasks.map(function (t) { return h("li", {}, [t]); })),
-        h("div", { class: "stage-check" }, [h("b", {}, ["\u2705 Checkpoint: "]), st.check])
-      ]));
-    });
-    return card("Build brief the student follows", "\uD83D\uDEE0", kids, "lp-brief");
   }
 
   /* ---------------- tutor mode ---------------- */
@@ -213,14 +152,13 @@
     ]));
 
     /* the staged build */
-    var bc = briefCard();
-    if (bc) main.appendChild(bc);
 
     /* rubric + record */
     main.appendChild(assessCard());
 
     /* ---- sidebar ---- */
-    side.appendChild(buildCard());
+    if (S.content) side.appendChild(buildCard(S.content, S.tough ? "Easy build" : "Today's build"));
+    if (S.tough) side.appendChild(buildCard(S.tough, "Tough build"));
     side.appendChild(card("Learning objectives", "🎯", [
       h("ul", { class: "lp-obj" }, S.objectives.map(function (o) { return h("li", {}, [o]); }))
     ]));
@@ -380,13 +318,12 @@
       h("ul", { class: "lp-watch" }, S.watch.map(pair))
     ], "lp-warn"));
 
-    var bc = briefCard();
-    if (bc) main.appendChild(bc);
 
     main.appendChild(card("Stuck? Try this", "🫱", [h("p", {}, [S.support])], "lp-hook"));
     main.appendChild(card("Finished early? Challenge", "🚀", [h("p", {}, [S.stretch])], "lp-hw"));
 
-    side.appendChild(buildCard());
+    if (S.content) side.appendChild(buildCard(S.content, S.tough ? "Easy build" : "Today's build"));
+    if (S.tough) side.appendChild(buildCard(S.tough, "Tough build"));
     side.appendChild(card("Your homework", "🏠", [h("p", {}, [S.homework])], "lp-hw"));
     side.appendChild(card("Test yourself", "🧠", [
       h("p", { class: "lp-note" }, ["Ten questions on this topic, with an explanation for every answer."]),

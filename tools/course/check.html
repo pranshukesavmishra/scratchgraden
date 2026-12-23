@@ -1,0 +1,95 @@
+<!doctype html><meta charset="utf-8"><title>Course check</title><canvas id="c" width="480" height="360"></canvas>
+<script type="module">
+// Loads every build of a session in the real Scratch engine, plays it, and reports what broke. Driven by check.py.
+import { loadEngine, createMachine } from '../../assets/app/engine.js'
+import { index } from '../../assets/app/library.js'
+import { compile } from './compile.mjs'
+let clock = 1.7e12; const real = performance.now.bind(performance); let tick = 0; Date.now = () => clock + (tick += 0.02); performance.now = () => clock - 1.7e12 + 1000 + (tick += 0.02) // time moves only when we step, plus a little per question so busy loops end
+const lib = await index(); await loadEngine(false)
+const vm = createMachine(document.getElementById('c'), { audio: false }), R = vm.runtime; R.setCompatibilityMode?.(true)
+let heard = '', sounds = [], notes = [], question = null, runErrors = []
+R.on('QUESTION', (q) => { question = q }); window.addEventListener('error', (e) => runErrors.push(e.message))
+await vm.extensionManager.loadExtensionURL('pen'); await vm.extensionManager.loadExtensionURL('music')
+for (const op of ['sound_play', 'sound_playuntildone']) { const f = R._primitives[op]; R._primitives[op] = (a, u) => { sounds.push(String(a.SOUND_MENU)); return f(a, u) } }
+{ const f = R._primitives.sensing_askandwait; R._primitives.sensing_askandwait = (a, u) => { heard = String(a.QUESTION); return f(a, u) } }
+{ const f = R._primitives.music_playNoteForBeats; R._primitives.music_playNoteForBeats = (a, u) => { if (!u.stackFrame.seen) { notes.push(Number(a.NOTE)); u.stackFrame.seen = 1 } return f(a, u) } }
+const realTimeout = window.setTimeout.bind(window); let timers = []; window.setTimeout = (f, ms = 0, ...a) => { if (ms < 50) return realTimeout(f, ms, ...a); const id = -timers.length - 1; timers.push({ at: clock + ms, f, a, id }); return id }; const realClear = window.clearTimeout.bind(window); window.clearTimeout = (id) => { if (id < 0) timers = timers.map((t) => (t.id === id ? { ...t, at: Infinity } : t)); else realClear(id) }
+const step = async (secs) => { const n = Math.max(1, Math.round(secs * 30)); for (let i = 0; i < n; i++) { clock += 1000 / 30; tick = 0; for (const t of timers) if (t.at <= clock) { t.at = Infinity; t.f(...t.a) } await 0; await 0; await 0; R.currentStepTime = 1000 / 30; R._step() } }
+const T = (n) => R.targets.find((t) => t.isOriginal && t.getName() === n)
+const varOf = (t, n) => Object.values(t?.variables ?? {}).find((x) => x.name === n)
+const v = (n, who) => { const x = varOf(who ? T(who) : R.getTargetForStage(), n) ?? varOf(R.targets.find((t) => varOf(t, n)), n); if (!x) throw new Error('no variable ' + n); return Array.isArray(x.value) ? x.value : x.value !== '' && !isNaN(x.value) ? Number(x.value) : x.value }
+const info = (t) => ({ x: t.x, y: t.y, size: t.size, dir: t.direction, visible: t.visible, costume: t.getCostumes()[t.currentCostume].name, saying: t._customState['Scratch.looks']?.text ?? '', ghost: t.effects.ghost, layer: t.getLayerOrder() })
+const s = (n) => { const t = T(n); if (!t) throw new Error('no sprite ' + n); return info(t) }
+const all = (n) => R.targets.filter((t) => !t.isStage && t.getName() === n && !t.isOriginal).map(info), clones = (n) => all(n).length
+const api = { v, l: v, s, all, clones, backdrop: () => { const t = R.getTargetForStage(); return t.getCostumes()[t.currentCostume].name }, played: () => sounds, notes: () => notes, asked: () => (question === null ? null : question || heard), running: () => R.threads.some((t) => !t.updateMonitor),
+  ink: () => { const id = R.ext_pen?._penSkinId ?? -1; if (id < 0) return 0; const g = vm.renderer.gl, sk = vm.renderer._allSkins[id], d = new Uint8Array(480 * 360 * 4); g.bindFramebuffer(g.FRAMEBUFFER, sk._framebuffer.framebuffer); g.readPixels(0, 0, 480, 360, g.RGBA, g.UNSIGNED_BYTE, d); let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n } }
+const read = (code) => new Function(...Object.keys(api), 'return (' + code + ')')(...Object.values(api))
+const mouse = (x, y, isDown) => vm.postIOData('mouse', { x: x + 240, y: 180 - y, canvasWidth: 480, canvasHeight: 360, isDown })
+const KEY = { space: ' ', 'left arrow': 'ArrowLeft', 'right arrow': 'ArrowRight', 'up arrow': 'ArrowUp', 'down arrow': 'ArrowDown' }
+const key = (k, isDown) => vm.postIOData('keyboard', { key: KEY[k] ?? k, isDown })
+const snap = () => { vm.renderer.draw(); return document.getElementById('c').toDataURL('image/webp', 0.86) }
+async function load(p) { vm.stopAll(); sounds = []; notes = []; question = null; runErrors = []; for (const k of [...Object.keys(KEY), ...'abcdefghijklmnopqrstuvwxyz0123456789']) key(k, false); mouse(0, 0, false); await vm.loadProject(structuredClone(p)); for (let i = 0; i < 100 && R.targets.some((t) => t.getCostumes().some((c) => c.asset && !vm.renderer._allSkins[c.skinId]?.rotationCenter)); i++) await new Promise((r) => setTimeout(r, 10)); await new Promise((r) => setTimeout(r, 30)); await step(0.1) }
+async function play(spec, script, label) {
+  const out = [], { project, errors } = compile(spec, lib); errors.forEach((e) => out.push(`${label}: ${e}`)); if (errors.length) return { out, project }
+  await load(project); let shot = null; vm.greenFlag(); await step(0.2)
+  for (const [act, a, b, c] of script) {
+    try {
+      if (act === 'wait') { await step(a); await 0 } else if (act === 'key') { key(a, true); await step(b ?? 0.1); key(a, false); await step(0.07) } else if (act === 'down') key(a, true); else if (act === 'up') key(a, false)
+      else if (act === 'flag') { vm.greenFlag(); await step(0.2) } else if (act === 'mouse') { mouse(a, b, c ?? false); await step(0.07) } else if (act === 'press') { const m = R.ioDevices.mouse; mouse(m._scratchX, m._scratchY, true); await step(0.1) } else if (act === 'release') { const m = R.ioDevices.mouse; mouse(m._scratchX, m._scratchY, false); await step(0.07) }
+      else if (act === 'click') { const t = a === 'Stage' ? R.getTargetForStage() : b !== undefined ? R.targets.filter((x) => x.getName() === a && !x.isOriginal)[b] : T(a); if (!t) throw new Error('nothing to click: ' + a); if (!t.isStage && !t.visible) out.push(`${label}: clicked ${a} while it is hidden`); R.startHats(t.isStage ? 'event_whenstageclicked' : 'event_whenthisspriteclicked', null, t); await step(0.1) }
+      else if (act === 'answer') { if (question === null) out.push(`${label}: answered "${a}" but nothing was asked`); R.emit('ANSWER', String(a)); await step(0.2) }
+      else if (act === 'set') { const x = varOf(R.getTargetForStage(), a) ?? varOf(R.targets.find((t) => varOf(t, a)), a); if (!x) throw new Error('no variable ' + a); x.value = b; await step(0.04) }
+      else if (act === 'put') { T(a).setXY(b, c); await step(0.07) } else if (act === 'shot') shot = snap()
+      else if (act === 'is') { let ok = false, why = ''; try { ok = read(a) } catch (e) { why = ' ' + e.message } if (!ok) out.push(`${label}: NOT TRUE ${a}${b ? ' (' + b + ')' : ''}${why} | now: ${R.targets.filter((t) => t.isOriginal).map((t) => t.isStage ? Object.values(t.variables).filter((x) => x.type !== 'broadcast_msg').map((x) => x.name + '=' + JSON.stringify(x.value)).join(' ') + ' backdrop=' + api.backdrop() : `${t.getName()}(${Math.round(t.x)},${Math.round(t.y)} ${t.visible ? 'shown' : 'hidden'}${info(t).saying ? ' "' + info(t).saying + '"' : ''}${clones(t.getName()) ? ' clones ' + clones(t.getName()) : ''})`).join(' ')}`) }
+      else out.push(`${label}: I do not know the action "${act}"`)
+    } catch (e) { out.push(`${label}: ${act} ${a ?? ''}: ${e.message}`) }
+  }
+  runErrors.forEach((e) => out.push(`${label}: engine error ${e}`))
+  if (R.targets.some((t) => !isFinite(t.x) || !isFinite(t.y))) out.push(`${label}: a sprite's position is not a number`)
+  if (R.targets.length > 260) out.push(`${label}: too many clones (${R.targets.length})`)
+  return { out, shot: shot ?? snap(), project }
+}
+const loose = (code, warp = true) => { // compile an example without its project
+  const text = /^\s*(when|define)/im.test(code.trim().split('\n')[0]) ? code : 'when green flag clicked\n' + code, vars = {}, lists = {}; let r
+  const names = ['Cat'], skip = /no (sprite|costume|backdrop|sound)|Nobody/
+  for (let i = 0; i < 12; i++) {
+    r = compile({ vars, lists, sprites: [{ name: 'Cat', code: text }] }, lib); let more = false
+    for (const e of r.errors) { let m = e.match(/(variable|list) "(.+?)" is not listed/); if (m) { (m[1] === 'list' ? lists : vars)[m[2]] = m[1] === 'list' ? [] : 0; more = true; continue } m = e.match(/I do not know the block "(.+?)" \(is/); if (m && !(m[1] in vars)) { vars[m[1]] = 0; more = true } m = e.match(/I do not know the block "([\w ]+?)"$/); if (m && text.includes('(' + m[1] + ')') && !(m[1] in vars)) { vars[m[1]] = 0; more = true } }
+    if (!more) break
+  }
+  void names; void warp
+  return { ...r, errors: r.errors.filter((e) => !skip.test(e)) }
+}
+const count = (sp) => [sp.stage, ...sp.sprites].reduce((n, x) => n + (x?.code ?? '').split('\n').filter((l) => l.trim() && !/^\s*(end|else|\/\/)/.test(l)).length, 0)
+window.check = async (id, known) => {
+  const S = (await import(`./sessions/${id}.mjs?${real()}`)).default, out = [], need = (ok, m) => ok || out.push(m)
+  const L1 = id.startsWith('L1'), words = JSON.stringify(S)
+  need(S.id === id, 'id does not match'); for (const [k, lo, hi] of [['goals', 3, 3], ['explain', 3, 4], ['blocks', 2, 7], ['examples', 3, 4], ['vocab', 3, 5], ['teach', 4, 5], ['watch', 3, 3], ['ask', 3, 3]]) need(S[k]?.length >= lo && S[k].length <= hi, `${k}: needs ${lo} to ${hi}, has ${S[k]?.length}`)
+  for (const k of ['title', 'concept', 'hook', 'why', 'support', 'stretch', 'homework']) need(S[k], `${k} is missing`)
+  need(!/[\u{1F000}-\u{1FAFF}\u2600-\u27BF]/u.test(words), 'emoji found'); const uk = words.match(/\b(colour|centre|behaviour|favourite|maths|anticlockwise|grey|practise|organis\w+|realis\w+)\b/i); need(!uk, `use US spelling: ${uk?.[0]}`)
+  S.blocks?.forEach((b) => need(known.includes(b), `blocks: "${b}" is not a Block Lab key`))
+  S.examples?.forEach((e, i) => loose(e.code).errors.forEach((x) => out.push(`example ${i + 1}: ${x}`)))
+  const builds = {}
+  for (const k of ['easy', 'tough']) {
+    const b = S[k]; if (!b) { out.push(k + ' build is missing'); continue }
+    need(b.title && b.story && b.how, `${k}: title, story and how are needed`); need(b.steps?.length >= (k === 'easy' ? 4 : 5) && b.steps.length <= 8, `${k}: ${b.steps?.length} steps`); need(b.steps?.every((x) => x.title && x.do), `${k}: every step needs title and do`); if (k === 'tough') need(b.hints?.length === 3, 'tough: needs 3 hints')
+    b.steps?.forEach((x, i) => x.code && loose(x.code).errors.forEach((e) => out.push(`${k} step ${i + 1}: ${e}`)))
+    const n = count(b), min = k === 'easy' ? (L1 ? 10 : 16) : (L1 ? 24 : 34); need(n >= min, `${k}: only ${n} blocks, needs ${min} or more`)
+    need(b.play?.filter((x) => x[0] === 'is').length >= (k === 'easy' ? 3 : 5), `${k}: play needs more "is" checks`)
+    const r = await play(b, b.play ?? [], k); out.push(...r.out)
+    const st = compile(b, lib, { code: false }); st.errors.forEach((e) => out.push(`${k} start: ${e}`)); await load(st.project)
+    builds[k] = { done: r.project, start: st.project, shot: r.shot, first: snap(), blocks: n }
+  }
+  need(S.questions?.length === 14, `questions: needs 14, has ${S.questions?.length}`); let long = 0, coded = 0
+  for (const [i, q] of (S.questions ?? []).entries()) {
+    const n = `question ${i + 1}`; need(q.q && q.a?.length === 4 && q.why && [1, 2, 3].includes(q.l), `${n}: needs q, 4 answers, why and l`); need(new Set(q.a?.map((x) => String(x).trim().toLowerCase())).size === 4, `${n}: two answers are the same`)
+    const len = (q.a ?? []).map((x) => String(x).length); if (len[0] > Math.max(...len.slice(1)) * 1.25 && len[0] > 14) long++
+    if (q.code) { coded++; loose(q.code).errors.forEach((e) => out.push(`${n}: ${e}`)) }
+    if (q.prove) { const [ask, secs = 6, script = []] = [q.prove].flat(1), r = loose(q.proof ?? q.code); try { await load(r.project); vm.greenFlag(); await step(0.1); for (const [k, d] of script) { key(k, true); await step(d); key(k, false) } await step(secs); const got = read(ask); need(String(got) === String(q.a[0]).trim(), `${n}: the right answer says "${q.a[0]}" but the engine gives "${got}"`) } catch (e) { out.push(`${n}: ${e.message}`) } }
+  }
+  need(long <= 4, `questions: the right answer is clearly the longest in ${long} questions; even them out`); need(coded >= 6, `questions: only ${coded} have code; needs 6 or more`)
+  const lv = [1, 2, 3].map((k) => S.questions?.filter((q) => q.l === k).length); need(lv[0] === 4 && lv[1] === 5 && lv[2] === 5, `questions: levels are ${lv}, needs 4,5,5`)
+  return { out, builds }
+}
+window.ready = true
+</script>

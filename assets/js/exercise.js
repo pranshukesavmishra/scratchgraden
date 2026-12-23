@@ -9,12 +9,7 @@
   var ex=course.exercises[id];
   /* students may only open exercises that belong to a session in THEIR level */
   if(ex&&window.GN&&!GN.isTutor()){
-    var PP=window.GN_PLATFORM,exLv=0;
-    if(PP&&PP.sessions){Object.keys(PP.sessions).forEach(function(sid){
-      var c=PP.sessions[sid].content;
-      if(c&&c.href==="exercise.html?ex="+id){
-        var l=PP.sessions[sid].level;exLv=exLv?Math.min(exLv,l):l;
-      }});}
+    var exLv=(window.GN_PLATFORM.practice||{})[id]||0;
     if(exLv!==GN.level()){
       document.body.innerHTML='<div style="font-family:Poppins,Arial,sans-serif;padding:70px 20px;text-align:center">'+
         '<div style="font-size:46px">🔒</div>'+
@@ -55,7 +50,7 @@
   /* exercise.html?build=S1E1 | chatbot | new : straight into the editor */
   var b=params.get("build");
   if(b){
-    var R=(window.GN_COURSE||{}).projects||{},own=course.exercises[b],name=own?own.title:b==="new"?"My project":b.replace(/-/g," ").replace(/^./,function(c){return c.toUpperCase();});
+    var own=course.exercises[b]||(window.GN_BUILDS||{})[b],name=own?own.title:b==="new"?"My project":b.replace(/-/g," ").replace(/^./,function(c){return c.toUpperCase();});
     document.getElementById("projName").textContent=name; document.title=name+" · Scratch Academy by GradeNext";
     var back=document.getElementById("back"); back.href=own?"exercise.html?ex="+b:b==="new"?"projects.html":"projects.html#/p/"+b;
     document.getElementById("btnDownload").style.display="none";
@@ -66,6 +61,39 @@
     stage.innerHTML=frame((solved?"solved/":"edit/")+b,"editor"); return;
   }
 
+  /* a session's own build: exercise.html?ex=L1S3E (easy) or L1S3T (tough) */
+  var B=(window.GN_BUILDS||{})[id];
+  if(B){
+    var S=GN_PLATFORM.sessions[B.s],easy=B.kind==="easy",c=easy?S.content:S.tough,U=window.GNUI;
+    if(!GN.isTutor()&&S.level!==GN.level()){document.body.innerHTML=U.lockedHTML(S.level,GN.level());return;}
+    if(GN.ensureLearner&&!GN.isTutor())GN.ensureLearner();
+    document.getElementById("projName").textContent=B.title; document.title=B.title+" · Scratch Academy by GradeNext";
+    document.getElementById("back").href="learn.html?s="+B.s;
+    document.getElementById("btnDownload").style.display="none"; document.getElementById("btnNew").style.display="none"; document.getElementById("btnInstructions").style.display="none";
+    var open2=document.getElementById("btnBuild"),want=document.getElementById("btnDesired"); open2.style.display=want.style.display="";
+    var go=function(){stage.innerHTML=frame("edit/"+id,"editor"); open2.style.display="none"; want.style.display="none";};
+    open2.onclick=go; want.innerHTML="🎯 See it finished";
+    want.onclick=function(){var f=document.getElementById("desiredFrame"); if(!f.getAttribute("src"))f.src="studio.html#play/done/"+id; open("desiredOverlay");};
+    modals();
+    stage.innerHTML='<div class="cover"><div class="cover-card bw"><div class="bw-pic" id="bwPic"></div>'+
+      '<div class="type-pill">'+(easy?"Easy build":"Tough build")+" · Session "+S.n+'</div><h1>'+esc(B.title)+'</h1><p class="cover-story">'+esc(B.story)+'</p>'+
+      '<p class="bw-how">🎮 '+esc(B.how)+'</p>'+
+      '<div class="cover-actions"><button class="cbtn primary" id="coverBuild">✏️ Start building</button><button class="cbtn ghost" id="coverDesired">🎯 See it finished</button>'+
+      (GN.isTutor()?'<a class="cbtn ghost" href="exercise.html?build='+id+'&show=done">🔍 Finished code</a>':"")+'</div>'+
+      '<p class="cover-note">The sprites and backdrop are ready. Your work saves by itself on this device.</p></div></div>';
+    document.getElementById("bwPic").appendChild(U.cover(c));
+    document.getElementById("coverBuild").onclick=go; document.getElementById("coverDesired").onclick=want.onclick;
+    window.addEventListener("message",function(e){
+      if(!e.data||e.data.gn!=="finished"||e.data.id!==id||e.source!==stage.querySelector("iframe").contentWindow)return;
+      if(easy)GN.markApplied(B.s); else GN.markTough(B.s);
+      var next=GN_PLATFORM.order[GN_PLATFORM.order.indexOf(B.s)+1],n=next&&GN_PLATFORM.sessions[next],ok=n&&(GN.isTutor()||n.level===S.level);
+      var ov=document.createElement("div"); ov.className="overlay open"; ov.innerHTML='<div class="modal won"><div class="modal-body"><div class="won-i">🏆</div><h2>'+(easy?"Easy build done":"Tough build done")+'</h2>'+
+        '<div class="cover-actions">'+(easy?'<a class="cbtn primary" href="'+S.tough.href+'">Try the tough build</a>':ok?'<a class="cbtn primary" href="learn.html?s='+next+'">Next session</a>':'<a class="cbtn primary" href="index.html">Home</a>')+'<button class="cbtn ghost">Keep building</button></div></div></div>';
+      ov.querySelector("button").onclick=function(){ov.remove();}; document.body.appendChild(ov);
+    });
+    return;
+  }
+
   if(!ex){ document.getElementById("projName").textContent="Exercise not found";
     stage.innerHTML='<div class="cover"><div class="cover-card"><h1>Unknown exercise</h1><p class="cover-story">Go back and pick an exercise.</p></div></div>'; return; }
 
@@ -74,7 +102,7 @@
 
   document.getElementById("projName").textContent=ex.title;
   document.title=ex.title+" · Scratch Academy by GradeNext";
-  document.getElementById("back").href="curriculum.html";
+  document.getElementById("back").href="projects.html";
   var dl=document.getElementById("btnDownload"); dl.href=STARTER; dl.setAttribute("download",id+".sb3"); if(window.GN_PREVIEW)dl.style.display="none";
 
   // Instructions modal content

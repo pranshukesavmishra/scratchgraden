@@ -10,23 +10,7 @@
 
   function qs(k) { return new URLSearchParams(location.search).get(k); }
 
-  /* the 3-stage journey bar, shared look with quiz.js */
-  function journey(active) {
-    var st = GN.stages(S.id);
-    var steps = [
-      { key: "learn", n: 1, label: "Learn", icon: "📖", href: "learn.html?s=" + S.id, done: st.learn },
-      { key: "quiz",  n: 2, label: "Recall Test", icon: "🧠", href: "quiz.html?s=" + S.id, done: st.quiz },
-      { key: "apply", n: 3, label: "Build it", icon: "🛠", href: S.content ? S.content.href : "#", done: st.apply }
-    ];
-    return h("div", { class: "journey no-print" }, steps.map(function (s, i) {
-      return h("a", { class: "jstep" + (s.key === active ? " on" : "") + (s.done ? " done" : ""), href: s.href,
-        onclick: s.key === "apply" && S.content ? function () { GN.markApplied(S.id); } : null }, [
-        h("span", { class: "jn" }, [s.done ? "✓" : String(s.n)]),
-        h("span", { class: "jlabel" }, [s.icon + " " + s.label]),
-        i < 2 ? h("span", { class: "jarrow" }, ["→"]) : null
-      ]);
-    }));
-  }
+  function journey(active) { return U.journey(S, active); }
 
   function head() {
     return h("div", { class: "lp-head", style: "--sc:" + S.strandColor }, [
@@ -88,12 +72,12 @@
     if (!d) return null;
     var out = [];
     out.push(h("section", { class: "lp-card" }, [
-      h("h3", { class: "lp-h" }, [h("span", { class: "lp-ico" }, ["📗"]), "Understanding " + S.concept]),
+      h("h3", { class: "lp-h" }, [h("span", { class: "lp-ico" }, ["📗"]), "How it works"]),
       h("div", { class: "deep-text" }, d.explain.map(function (para) {
         return h("p", { html: mdBold(para) });
       })),
       h("div", { class: "deep-why" }, [h("b", {}, ["Why this matters: "]), d.why]),
-      h("div", { class: "deep-real" }, [h("b", {}, ["Where you've seen it: "]), d.real])
+      d.real ? h("div", { class: "deep-real" }, [h("b", {}, ["Where you've seen it: "]), d.real]) : null
     ]));
     if (d.examples && d.examples.length) {
       out.push(h("section", { class: "lp-card" }, [
@@ -122,29 +106,15 @@
       .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
   }
 
-  /* the staged build brief — the long-form exercise */
-  function briefSection() {
-    var c = S.content;
-    if (!c || !c.brief) return null;
-    var b = c.brief;
-    var sec = h("section", { class: "lp-card lp-brief" }, [
-      h("h3", { class: "lp-h" }, [h("span", { class: "lp-ico" }, ["🛠"]),
-        "Build brief — " + b.stages.length + " stages, about " + b.minutes + " minutes"]),
-      h("p", { class: "lp-note" }, ["Work through the stages in order. Each one ends with a checkpoint — do not move on until it passes."])
+  /* a build to look forward to: its picture, its story, its door */
+  function buildCard(c, name) {
+    if (!c) return null;
+    return h("a", { class: "bt-card", href: c.href }, [
+      U.cover(c),
+      h("span", { class: "bt-k" }, [name]),
+      h("b", {}, [c.title]),
+      h("span", { class: "bt-s" }, [c.story])
     ]);
-    b.stages.forEach(function (st, i) {
-      sec.appendChild(h("details", { class: "stage", open: i === 0 ? "open" : null }, [
-        h("summary", {}, [
-          h("span", { class: "stage-n" }, [String(i + 1)]),
-          h("span", { class: "stage-t" }, [st.title]),
-          h("span", { class: "stage-m" }, [st.minutes + " min"])
-        ]),
-        h("p", { class: "stage-goal" }, [st.goal]),
-        h("ul", { class: "stage-tasks" }, st.tasks.map(function (t) { return h("li", {}, [t]); })),
-        h("div", { class: "stage-check" }, [h("b", {}, ["✅ Checkpoint: "]), st.check])
-      ]));
-    });
-    return sec;
   }
 
   function render() {
@@ -170,6 +140,10 @@
       h("p", { class: "learn-idea" }, [S.hook])
     ]));
 
+    /* the subject content: understand first, then the blocks, then the examples */
+    var deep = deepSection() || [];
+    if (deep[0]) col.appendChild(deep[0]);
+
     /* blocks introduced — the heart of the Learn stage */
     if (S.blockRefs && S.blockRefs.length) {
       col.appendChild(h("section", { class: "lp-card" }, [
@@ -180,9 +154,7 @@
       ]));
     }
 
-    /* the subject content */
-    var deep = deepSection();
-    if (deep) deep.forEach(function (d) { col.appendChild(d); });
+    deep.slice(1).forEach(function (d) { col.appendChild(d); });
 
     /* vocabulary */
     col.appendChild(h("section", { class: "lp-card" }, [
@@ -205,10 +177,6 @@
       }))
     ]));
 
-    /* the long-form staged build */
-    var brief = briefSection();
-    if (brief) col.appendChild(brief);
-
     /* next step */
     var st = GN.stages(S.id);
     col.appendChild(h("section", { class: "lp-card lp-next" }, [
@@ -219,25 +187,14 @@
           GN.markLearned(S.id);
           location.href = "quiz.html?s=" + S.id;
         } }, [st.learn ? "🧠 Retake the Recall Test →" : "🧠 I've read this — Recall Test →"]),
-        S.content ? h("a", { class: "btn ghost", href: S.content.href,
-          onclick: function () { GN.markApplied(S.id); } }, ["Skip to the build"]) : null
+        S.content ? h("a", { class: "btn ghost", href: S.content.href }, ["Skip to the build"]) : null
       ])
     ]));
 
-    /* sidebar: today's build preview */
-    if (S.content) {
-      var c = S.content;
-      side.appendChild(h("section", { class: "lp-card lp-build" }, [
-        h("h3", { class: "lp-h" }, [h("span", { class: "lp-ico" }, ["🛠"]), "What you'll build"]),
-        h("div", { class: "lp-buildrow" }, [
-          h("span", { class: "lp-buildemoji" }, [c.emoji || "🎮"]),
-          h("div", {}, [h("div", { class: "lp-buildtitle" }, [c.title]),
-            h("div", { class: "lp-buildmeta" }, [(c.kind === "project" ? "Guided project" : "Exercise") +
-              (c.steps ? " · " + c.steps + (c.kind === "project" ? " steps" : " hints") : "")])])
-        ]),
-        h("p", { class: "lp-note" }, ["Finish Learn and the Recall Test first — you'll build it much faster."])
-      ]));
-    }
+    if (S.content) side.appendChild(h("section", { class: "lp-card" }, [
+      h("h3", { class: "lp-h" }, [h("span", { class: "lp-ico" }, ["🛠"]), "What you'll build"]),
+      h("div", { class: "bt-row" }, [buildCard(S.content, S.tough ? "Easy build" : ""), buildCard(S.tough, "Tough build")])
+    ]));
     side.appendChild(h("section", { class: "lp-card lp-hw" }, [
       h("h3", { class: "lp-h" }, [h("span", { class: "lp-ico" }, ["🏠"]), "Homework"]),
       h("p", {}, [S.homework])

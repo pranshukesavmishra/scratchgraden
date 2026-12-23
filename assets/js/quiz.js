@@ -70,7 +70,7 @@
     return picked.map(function (q) {
       var idx = q.options.map(function (_, i) { return i; });
       var order = shuffle(idx);
-      return { id: q.id, stem: q.stem, why: q.why,
+      return { id: q.id, stem: q.stem, why: q.why, code: q.code, l: q.l,
                options: order.map(function (i) { return q.options[i]; }),
                correct: order.indexOf(q.correct) };
     });
@@ -78,27 +78,15 @@
 
   function newAttempt() {
     var pool = REVIEW ? reviewPool() : (P.questions[S.conceptKey] || []).slice();
-    var picked = shuffle(pool).slice(0, Math.min(P.meta.quizLength, pool.length));
+    var n = Math.min(P.meta.quizLength, pool.length), picked;
+    if (!REVIEW && pool.length > n && pool[0].l) { // two warm-up, four think, four tough, in that order
+      var by = [1, 2, 3].map(function (l) { return shuffle(pool.filter(function (q) { return q.l === l; })); });
+      picked = by[0].slice(0, 2).concat(by[1].slice(0, 4), by[2].slice(0, 4));
+    } else picked = shuffle(pool).slice(0, n);
     return { qs: reshape(picked), i: 0, answers: [], done: false };
   }
 
-  function journey(active) {
-    if (REVIEW) return h("span", {});
-    var st = GN.stages(S.id);
-    var steps = [
-      { key: "learn", n: 1, label: "Learn", icon: "📖", href: "learn.html?s=" + S.id, done: st.learn },
-      { key: "quiz",  n: 2, label: "Recall Test", icon: "🧠", href: "quiz.html?s=" + S.id, done: st.quiz },
-      { key: "apply", n: 3, label: "Build it", icon: "🛠", href: S.content ? S.content.href : "#", done: st.apply }
-    ];
-    return h("div", { class: "journey" }, steps.map(function (s, i) {
-      return h("a", { class: "jstep" + (s.key === active ? " on" : "") + (s.done ? " done" : ""), href: s.href,
-        onclick: s.key === "apply" && S.content ? function () { GN.markApplied(S.id); } : null }, [
-        h("span", { class: "jn" }, [s.done ? "✓" : String(s.n)]),
-        h("span", { class: "jlabel" }, [s.icon + " " + s.label]),
-        i < 2 ? h("span", { class: "jarrow" }, ["→"]) : null
-      ]);
-    }));
-  }
+  function journey(active) { return REVIEW ? h("span", {}) : U.journey(S, active); }
 
   function head() {
     return h("div", { class: "lp-head", style: "--sc:" + S.strandColor }, [
@@ -136,7 +124,11 @@
       }))
     ]));
 
-    var card = h("section", { class: "quiz-card" }, [h("h2", { class: "quiz-stem" }, [q.stem])]);
+    var card = h("section", { class: "quiz-card" }, [
+      q.l ? h("div", { class: "q-lv l" + q.l }, [["Warm-up", "Think", "Tough"][q.l - 1]]) : null,
+      h("h2", { class: "quiz-stem" }, [q.stem]),
+      q.code ? h("div", { class: "q-code", "data-blocks": q.code }) : null
+    ]);
     var opts = h("div", { class: "quiz-opts" });
     q.options.forEach(function (opt, i) {
       var cls = "qopt";
@@ -202,7 +194,7 @@
       st.attempts > 1 ? h("p", { class: "qr-best" }, ["Best score so far: " + st.quizBest + "/" + st.quizTotal + " over " + st.attempts + " attempts"]) : null,
       h("div", { class: "quiz-actions" }, [
         passed && S.content
-          ? h("a", { class: "btn primary big", href: S.content.href, onclick: function () { GN.markApplied(S.id); } }, ["🛠 Build it now →"])
+          ? h("a", { class: "btn primary big", href: S.content.href }, ["🛠 Build it now →"])
           : h("button", { class: "btn primary big", onclick: function () { quiz = newAttempt(); render(); } }, ["↻ Try again"]),
         passed ? h("button", { class: "btn ghost", onclick: function () { quiz = newAttempt(); render(); } }, ["↻ Retake"]) : null,
         wrongQs.length ? h("button", { class: "btn ghost", onclick: function () {

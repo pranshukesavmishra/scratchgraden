@@ -2,3 +2,8 @@
 :root { --brand: linear-gradient(110deg, #7F5DF9, #FF6AC6); --orange: #7F5DF9; } :root[data-theme='light'] { --page: #F9FAFB; --ink: #2D1151; --soft: #5B4A6B; --violet: #703D84; --orange: #7F5DF9; } :root[data-theme='dark'] { --page: #131a26; }
 body, [data-theme='light'] body { background: var(--page); } #page { height: 100%; padding: 8px 12px; box-sizing: border-box; overflow: hidden; } .sx { height: 100%; }
 .playing #page { display: grid; place-items: center; } .playing .player { width: 100%; max-width: min(100%, calc((100vh - 90px) * 4 / 3)); }
+
+/* the steps beside the editor */
+@media (min-width: 1101px) { .sx.with-steps { grid-template-columns: 250px minmax(0, 1fr) minmax(290px, 27vw); gap: 14px; } } .steps-top { flex-wrap: wrap; } .steps-top .btn { padding: 0; background: none; box-shadow: none; color: #7F5DF9; min-height: 36px; font-size: 14.5px; } .steps h3 { font-size: 21px; } .steps h3 em { color: #F5007E; } .steps-in p { margin: 0 0 12px; font: 600 15.5px/1.5 var(--ui); } .st-code { margin: 4px 0 14px; } .st-code svg { max-width: 100%; width: auto; height: auto; display: block; } .st-hints p { display: flex; gap: 8px; color: var(--soft); } .st-hints p svg { flex: none; color: #F59E0B; } .st-hints .btn { padding: 0; background: none; box-shadow: none; color: #7F5DF9; min-height: 40px; }
+.fin-how { text-align: center; font: 700 16px var(--ui); margin: 12px 0 0; }
+.oops { height: 100%; display: grid; place-content: center; justify-items: center; gap: 10px; text-align: center; } .oops img { width: 120px; } .oops h2 { margin: 0; font: 800 26px var(--big); } .oops p { margin: 0 0 8px; color: var(--soft); font: 600 16px var(--ui); }
