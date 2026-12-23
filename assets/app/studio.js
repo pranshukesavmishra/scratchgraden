@@ -8,7 +8,7 @@ let db = null
 const store = (mode) => (db ??= new Promise((ok, no) => { const r = indexedDB.open('scratch-academy', 1); r.onupgradeneeded = () => r.result.createObjectStore('projects', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error) })).then((d) => d.transaction('projects', mode).objectStore('projects'))
 const wait = (r) => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error) })
 const memory = new Map() // when the browser keeps nothing
-const loading = () => { const d = h('div.loading'); d.innerHTML = window.GN_LOADING?.('st') ?? ''; return d }
+const opening = () => { const d = h('div.loading'); d.innerHTML = window.GN_LOADING?.('st') ?? ''; return d }
 export const saved = { get: (id) => store('readonly').then((s) => wait(s.get(id))).catch(() => memory.get(id)), put: (row) => store('readwrite').then((s) => wait(s.put(row))).catch(() => memory.set(row.id, row)), all: () => store('readonly').then((s) => wait(s.getAll())).catch(() => [...memory.values()]), del: (id) => store('readwrite').then((s) => wait(s.delete(id))).catch(() => memory.delete(id)) }
 
 /* ---- The stage: canvas, watchers, questions, mouse and keys ---- */
@@ -83,7 +83,7 @@ export const pad = (vm) => { const k = (key, label, cls) => { const f = (d) => (
 
 /* Only the stage: play a finished project. */
 export async function player(host, key) {
-  host.replaceChildren(loading())
+  host.replaceChildren(opening())
   const data = await project(key); await loadEngine(false)
   if (!host.isConnected) return { dispose() {} }
   const s = new Stage(); host.replaceChildren(h('div.player', {}, controls(s), s.el, pad(s.vm)))
@@ -129,7 +129,7 @@ function paint() { // draw a costume: resolves with a canvas
 
 /* ---- The studio itself ---- */
 export async function studio(host, opts) { // opts: key, title, start, steps, onBuilt, finished
-  host.replaceChildren(loading())
+  host.replaceChildren(opening())
   const own = await saved.get(opts.key).catch(() => null)
   await loadEngine()
   if (!host.isConnected) return { dispose() {} }
