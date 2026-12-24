@@ -74,7 +74,7 @@ window.check = async (id, known) => {
     const b = S[k]; if (!b) { out.push(k + ' build is missing'); continue }
     need(b.title && b.story && b.how, `${k}: title, story and how are needed`); need(b.steps?.length >= (k === 'easy' ? 4 : 5) && b.steps.length <= 8, `${k}: ${b.steps?.length} steps`); need(b.steps?.every((x) => x.title && x.do), `${k}: every step needs title and do`); if (k === 'tough') need(b.hints?.length === 3, 'tough: needs 3 hints')
     b.steps?.forEach((x, i) => x.code && loose(x.code).errors.forEach((e) => out.push(`${k} step ${i + 1}: ${e}`)))
-    const n = count(b), min = k === 'easy' ? (L1 ? 10 : 16) : (L1 ? 24 : 34); need(n >= min, `${k}: only ${n} blocks, needs ${min} or more`)
+    const last = Number(id.slice(3)) > 40, n = count(b), min = k === 'easy' ? (last ? (L1 ? 70 : 100) : L1 ? 10 : 16) : (L1 ? 24 : 34); need(n >= min, `${k}: only ${n} blocks, needs ${min} or more`)
     need(b.play?.filter((x) => x[0] === 'is').length >= (k === 'easy' ? 3 : 5), `${k}: play needs more "is" checks`)
     const r = await play(b, b.play ?? [], k); out.push(...r.out)
     const st = compile(b, lib, { code: false }); st.errors.forEach((e) => out.push(`${k} start: ${e}`)); await load(st.project)

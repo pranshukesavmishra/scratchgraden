@@ -1,0 +1,12 @@
+// Writes tools/course/PICTURES.md: every GradeNext picture with its costumes and sizes.
+import fs from 'node:fs'
+import { cast } from './cast.mjs'
+import { things } from './things.mjs'
+import { more, backdrops, MAPS, LEVELS } from './scenes.mjs'
+const out = ['# GradeNext pictures', 'Sprites: name (width x height at 100 %): costumes. Same size for all costumes unless a size stands behind one.', '']
+for (const [n, s] of Object.entries({ ...cast, ...things, ...more })) { const c = Object.entries(s.costumes), w0 = `${c[0][1].w}x${c[0][1].h}`; out.push(`${n} (${w0}): ${c.map(([k, p]) => k + (`${p.w}x${p.h}` === w0 ? '' : ` ${p.w}x${p.h}`)).join(', ')}${(s.sounds ?? ['pop'])[0] === 'pop' ? '' : '; sound ' + s.sounds}`) }
+out.push('', '# GradeNext backdrops', Object.keys(backdrops).join(', '), '', 'City Streets: roads cross at x -240, -120, 0, 120, 240 and y 180, 60, -60, -180. Clock Tower: center 0, 0. Block Well: 10 by 18 cells of 18 steps, left top cell at x -81, y 153. Dance Lanes: lane centers x -82, -27, 28, 83. Four Floors: floor lines at y -174, -84, 6, 96, lift shaft x -34 to 34. Road Ahead: horizon y 14, x 0; at the bottom the lanes are at x -155, 0, 155. Race tracks: grass #5CC46A, road #5B5F7A, curb #E8445A and white. Line tracks: line #1A1A1A, spots #34D399 #FB4D5E #38BDF8. Line Robot: sensors #FF0000 (left) and #0000FF (right). Ice Table: goals at the left and right edge, y -60 to 60. Garden Path 1 way points: (-250,120) (-70,120) (-70,-80) (60,-80) (60,80) (180,80) (180,-190). Night Bridge: from x -132 to 132, walking line y about -46 at the ends and -60 in the middle.', '', '# Maps, 12 by 9 cells of 40. Cell column c (0 to 11) and row r (0 to 8) has its center at x = -220 + 40 * c, y = 160 - 40 * r', 'Make your own: `wallPic(M(text), color, { style })` for walls seen from above, `groundPic`, `dangerPic`, `ladderPic` for side view levels (all in ../../art/scenes.mjs). Wider maps work too: any number of rows and columns.', '')
+for (const [k, r] of Object.entries(MAPS)) out.push(k, ...r, '')
+out.push('Level Ground, Level Danger and Level Ladder show the same five levels: # ground, = plank, ^ spikes, ~ lava, H ladder. The other letters are only ideas for places: S start, F flag, o coin, e enemy, k key, d door.', '')
+for (const [k, r] of Object.entries(LEVELS)) out.push('level-' + k, ...r, '')
+fs.writeFileSync(new URL('../course/PICTURES.md', import.meta.url), out.join('\n') + '\n'); console.log(out.join('\n').length)

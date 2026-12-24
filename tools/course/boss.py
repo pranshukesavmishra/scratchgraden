@@ -15,7 +15,7 @@ bad = 0
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome')
     for i in ids:
-        g = b.new_page(); g.set_default_timeout(600000); g.on('pageerror', lambda e: print('page error:', str(e)[:300]))
+        g = b.new_page(); g.set_default_timeout(600000); g.on('pageerror', lambda e: 'Audio Context' in str(e) or print('page error:', str(e)[:300]))
         g.goto(f'http://127.0.0.1:{srv.server_port}/tools/course/boss.html'); g.wait_for_function('window.ready', timeout=90000)
         try: r = g.evaluate('([i,f,o]) => boss(i,f,o)', [i, f'./boss/{i}.mjs', opt])
         except Exception as e: print(f'{i}: FAIL {str(e).splitlines()[0][:500]}'); bad += 1; g.close(); continue

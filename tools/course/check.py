@@ -9,7 +9,7 @@ srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(H, dir
 known = json.load(open(os.path.dirname(os.path.abspath(__file__)) + '/blocks.json'))
 bad = 0
 with sync_playwright() as p:
-    b = p.chromium.launch(executable_path='/usr/bin/google-chrome'); g = b.new_page(); g.on('pageerror', lambda e: print('page error:', str(e)[:300]))
+    b = p.chromium.launch(executable_path='/usr/bin/google-chrome'); g = b.new_page(); g.on('pageerror', lambda e: 'Audio Context' in str(e) or print('page error:', str(e)[:300]))
     g.goto(f'http://127.0.0.1:{srv.server_port}/tools/course/check.html'); g.wait_for_function('window.ready', timeout=60000)
     ids = [f[:-4] for f in sorted(os.listdir(os.path.dirname(os.path.abspath(__file__)) + "/sessions"))] if "--all" in sys.argv else sys.argv[1:]
     for i in ids:
