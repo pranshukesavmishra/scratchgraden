@@ -122,7 +122,7 @@ export async function studio(host, opts) { // opts: key, title, start, steps, ex
   function removeSprite(t) { const what = t.getName(), f = vm.deleteSprite(t.id); if (f) back = { what, f }; touched(); draw(); toast(what + ' deleted', 'trash') }
   const spriteMenu = (t, at) => menu(at, [['Duplicate', 'copy', () => vm.duplicateSprite(t.id).then(() => { touched(); draw() })], ['Export', 'export', async () => saveFile(await vm.exportSprite(t.id), t.getName() + '.sprite3')], ['Put in the backpack', 'pack', () => packSprite(t)], ['Go to front', 'layers', () => { t.goToFront(); touched() }], null, ['Delete', 'trash', () => removeSprite(t), { danger: true }]])
 
-  let sig = ''
+  let sig = '', lastOn = ''
   function draw() {
     if (dead) return
     const all = originals(), st = theStage(), ed = editing(); if (!st || !ed) return
@@ -131,6 +131,7 @@ export async function studio(host, opts) { // opts: key, title, start, steps, ex
       const e = h('div.ed-sp', { class: t === ed ? 'on' : '', 'data-to': 'sprite', 'data-id': t.id, 'data-i': i, role: 'button', tabindex: 0, 'aria-label': t.getName(), onclick: () => { if (!e.dataset.dragged) choosing(t) }, onkeydown: (k) => { if (k.key === 'Enter') choosing(t); if (k.key === 'Delete') removeSprite(t) }, oncontextmenu: (k) => { k.preventDefault(); spriteMenu(t, k) } }, h('img', { src: face(t), alt: '', draggable: 'false' }), h('span', {}, t.getName()), t === ed && h('button.x', { type: 'button', title: 'More', 'aria-label': 'More for ' + t.getName(), onclick: (k) => { k.stopPropagation(); spriteMenu(t, k.currentTarget) } }, icon('more', 16)))
       draggable(e, { kind: 'sprite', id: t.id, i }, landed, aim); return e
     }))
+    if (lastOn !== ed.id) { lastOn = ed.id; requestAnimationFrame(() => cast.querySelector('.on')?.scrollIntoView({ block: 'nearest' })) }
     const sc = h('div.ed-sp.stage', { class: st === ed ? 'on' : '', 'data-to': 'sprite', 'data-id': st.id, role: 'button', tabindex: 0, 'aria-label': 'Stage', onclick: () => choosing(st), onkeydown: (k) => k.key === 'Enter' && choosing(st) }, h('img', { src: face(st), alt: '', draggable: 'false' }), h('span', {}, 'Stage'))
     const backAdd = h('div.ed-add'); adder(backAdd, [['Backdrop', 'plus', async () => backdrop(await choose('backdrops'))], ['Paint a backdrop', 'brush', () => backdrop(emptyCostume('backdrop1'), true)], ['Surprise me', 'wand', async () => backdrop(await surprise('backdrops'))], ['Upload a backdrop', 'upload', uploadBackdrop]])
     stageCol.replaceChildren(sc, h('small', {}, `${st.getCostumes().length} backdrop${st.getCostumes().length > 1 ? 's' : ''}`), backAdd)

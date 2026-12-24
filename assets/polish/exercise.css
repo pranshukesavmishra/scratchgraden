@@ -80,4 +80,4 @@
   .cover-card.bw { max-width: 1060px; width: min(1060px, 94vw); display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); align-content: center; align-items: start; padding: 0; text-align: left; } .bw .bw-pic { grid-row: 1 / 20; height: 100%; } .bw-pic .cov { height: 100%; min-height: 100%; aspect-ratio: auto !important; border-radius: 0; } .bw > *:not(.bw-pic) { margin-inline: 30px; } .bw .type-pill { margin-top: 28px; } .bw .cover-story { text-align: left; margin-inline: 30px; } .bw .cover-actions { justify-content: flex-start; } .bw .cover-note { margin-bottom: 26px; }
   .bw .bw-pic { display: grid; align-items: center; background: #1B0F38; } .bw-pic .cov { height: auto; min-height: 0; aspect-ratio: 4 / 3 !important; }
 }
-@media (min-width: 900px) { .bw .bw-pic { background: none; align-items: start; padding: 26px 0 26px 26px; height: auto; } .bw-pic .cov { border-radius: 16px; } }
+@media (min-width: 900px) { .bw .bw-pic { background: none; align-items: start; align-self: center; padding: 26px 0 26px 26px; height: auto; } .bw-pic .cov { border-radius: 16px; } }
