@@ -1,0 +1,5 @@
+<!doctype html><html data-theme="light"><head><meta charset="utf-8"><link rel="stylesheet" href="assets/app/app.css"><link rel="stylesheet" href="assets/vendor/scratch/paint.css"><style>body{margin:0;background:#fff}#h{width:760px;height:760px}</style></head><body><div id="h"></div>
+<script src="assets/vendor/scratch/paint.js"></script><script>
+fetch('assets/library/pack-art.json').then(r=>r.json()).then(async a=>{ const ix=await (await fetch('assets/library/index.json')).json(); const s=ix.sprites.find(x=>x.name==='Pixel').costumes[1];
+ window.p=GNPaint(document.getElementById('h'),{name:s.name,image:a[s.md5ext],imageFormat:'svg',imageId:'a',rotationCenterX:s.rotationCenterX,rotationCenterY:s.rotationCenterY,rtl:false,onUpdateName(){},onUpdateImage(v,i){window.last=[v,typeof i==='string'?i.length:i.width]}})})
+</script></body></html>

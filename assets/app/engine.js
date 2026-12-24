@@ -24,7 +24,19 @@ export function createMachine(canvas, { audio = true } = {}) {
   vm.setCompatibilityMode(true)
   return vm
 }
+export const audioContext = () => sound?.audioContext ?? (plain ??= new (window.AudioContext ?? window.webkitAudioContext)())
+let plain = null
 export const wakeSound = () => { const c = sound?.audioContext; if (c?.state === 'suspended') c.resume() }
+/* "speak" uses the voice of this device, so it works without an outside service. */
+const VOICE = { ALTO: [1, 1, /female|samantha|zira|google us/i], TENOR: [0.85, 1, /male|daniel|alex|david/i], SQUEAK: [1.9, 1.15], GIANT: [0.35, 0.85], KITTEN: [1.8, 1] }
+export function ownVoice(vm) {
+  const R = vm.runtime, op = 'text2speech_speakAndWaitBlock'; if (!R._primitives[op] || R._primitives[op].own) return
+  R._primitives[op] = (a, u) => new Promise((done) => {
+    const say = window.speechSynthesis; if (!say) return done(); const id = u.target.getCustomState?.('Scratch.text2speech')?.voiceId ?? 'ALTO', v = VOICE[id] ?? VOICE.ALTO; let text = String(a.WORDS).slice(0, 128); if (id === 'KITTEN') text = text.replace(/\S+/g, 'meow')
+    const s = new SpeechSynthesisUtterance(text); s.pitch = v[0]; s.rate = v[1]; s.lang = R.getTargetForStage()?.textToSpeechLanguage || 'en-US'; s.volume = u.target.volume / 100; const all = say.getVoices().filter((x) => x.lang.startsWith(s.lang.slice(0, 2))); s.voice = (v[2] && all.find((x) => v[2].test(x.name))) || all[0] || null
+    const end = () => { clearTimeout(t); done() }, t = setTimeout(end, 1500 + text.length * 160); s.onend = s.onerror = end; say.speak(s)
+  }); R._primitives[op].own = true
+}
 
 export function blankProject(sprite, backdrop) {
   const stage = { isStage: true, name: 'Stage', variables: {}, lists: {}, broadcasts: {}, blocks: {}, comments: {}, currentCostume: 0, costumes: backdrop, sounds: [], volume: 100, layerOrder: 0, tempo: 60, videoTransparency: 50, videoState: 'on', textToSpeechLanguage: null }
@@ -54,14 +66,14 @@ function toolbox(vm) {
     b('motion_changexby', num('DX', 10)) + b('motion_setx', num('X', x)) + b('motion_changeyby', num('DY', 10)) + b('motion_sety', num('Y', y)) + gap +
     b('motion_ifonedgebounce') + b('motion_setrotationstyle') + gap + mon(p('xposition'), 'motion_xposition') + mon(p('yposition'), 'motion_yposition') + mon(p('direction'), 'motion_direction')
   const looks = (stage ? '' : b('looks_sayforsecs', text('MESSAGE', 'Hello!') + num('SECS', 2)) + b('looks_say', text('MESSAGE', 'Hello!')) + b('looks_thinkforsecs', text('MESSAGE', 'Hmm...') + num('SECS', 2)) + b('looks_think', text('MESSAGE', 'Hmm...')) + gap + b('looks_switchcostumeto', menu('COSTUME', 'looks_costume', 'COSTUME', last(costumes))) + b('looks_nextcostume')) +
-    b('looks_switchbackdropto', menu('BACKDROP', 'looks_backdrops', 'BACKDROP', last(backs))) + b('looks_nextbackdrop') + gap +
+    b('looks_switchbackdropto', menu('BACKDROP', 'looks_backdrops', 'BACKDROP', last(backs))) + (stage ? b('looks_switchbackdroptoandwait', menu('BACKDROP', 'looks_backdrops', 'BACKDROP', last(backs))) : '') + b('looks_nextbackdrop') + gap +
     (stage ? '' : b('looks_changesizeby', num('CHANGE', 10)) + b('looks_setsizeto', num('SIZE', 100)) + gap) + b('looks_changeeffectby', num('CHANGE', 25)) + b('looks_seteffectto', num('VALUE', 0)) + b('looks_cleargraphiceffects') + gap +
     (stage ? '' : b('looks_show') + b('looks_hide') + gap + b('looks_gotofrontback') + b('looks_goforwardbackwardlayers', num('NUM', 1, 'math_integer')) + gap + mon(p('costumenumbername'), 'looks_costumenumbername') + mon(p('size'), 'looks_size')) + mon('backdropnumbername', 'looks_backdropnumbername')
   const snd = b('sound_playuntildone', menu('SOUND_MENU', 'sound_sounds_menu', 'SOUND_MENU', last(sounds))) + b('sound_play', menu('SOUND_MENU', 'sound_sounds_menu', 'SOUND_MENU', last(sounds))) + b('sound_stopallsounds') + gap + b('sound_changeeffectby', num('VALUE', 10)) + b('sound_seteffectto', num('VALUE', 100)) + b('sound_cleareffects') + gap + b('sound_changevolumeby', num('VOLUME', -10)) + b('sound_setvolumeto', num('VOLUME', 100)) + mon(p('volume'), 'sound_volume')
   const events = b('event_whenflagclicked') + b('event_whenkeypressed') + b(stage ? 'event_whenstageclicked' : 'event_whenthisspriteclicked') + b('event_whenbackdropswitchesto') + b('event_whengreaterthan', num('VALUE', 10)) + gap + b('event_whenbroadcastreceived') + b('event_broadcast', menu('BROADCAST_INPUT', 'event_broadcast_menu')) + b('event_broadcastandwait', menu('BROADCAST_INPUT', 'event_broadcast_menu'))
   const control = b('control_wait', num('DURATION', 1, 'math_positive_number')) + gap + b('control_repeat', num('TIMES', 10, 'math_whole_number')) + b('control_forever') + gap + b('control_if') + b('control_if_else') + b('control_wait_until') + b('control_repeat_until') + gap + b('control_stop') + gap + (stage ? '' : b('control_start_as_clone')) + b('control_create_clone_of', menu('CLONE_OPTION', 'control_create_clone_of_menu')) + (stage ? '' : b('control_delete_this_clone'))
   const sensing = (stage ? '' : b('sensing_touchingobject', menu('TOUCHINGOBJECTMENU', 'sensing_touchingobjectmenu')) + b('sensing_touchingcolor', '<value name="COLOR"><shadow type="colour_picker"/></value>') + b('sensing_coloristouchingcolor', '<value name="COLOR"><shadow type="colour_picker"/></value><value name="COLOR2"><shadow type="colour_picker"/></value>') + b('sensing_distanceto', menu('DISTANCETOMENU', 'sensing_distancetomenu')) + gap) +
-    b('sensing_askandwait', text('QUESTION', "What's your name?")) + mon('answer', 'sensing_answer') + gap + b('sensing_keypressed', menu('KEY_OPTION', 'sensing_keyoptions')) + b('sensing_mousedown') + b('sensing_mousex') + b('sensing_mousey') + gap + (stage ? '' : b('sensing_setdragmode') + gap) + mon('timer', 'sensing_timer') + b('sensing_resettimer') + gap + b('sensing_of', menu('OBJECT', 'sensing_of_object_menu')) + mon('current', 'sensing_current') + b('sensing_dayssince2000')
+    b('sensing_askandwait', text('QUESTION', "What's your name?")) + mon('answer', 'sensing_answer') + gap + b('sensing_keypressed', menu('KEY_OPTION', 'sensing_keyoptions')) + b('sensing_mousedown') + b('sensing_mousex') + b('sensing_mousey') + gap + (stage ? '' : b('sensing_setdragmode') + gap) + mon('loudness', 'sensing_loudness') + gap + mon('timer', 'sensing_timer') + b('sensing_resettimer') + gap + b('sensing_of', menu('OBJECT', 'sensing_of_object_menu')) + mon('current', 'sensing_current') + b('sensing_dayssince2000') + gap + b('sensing_username')
   const two = (a, c, u = '', v = '') => (u === '' ? text : num)(a, u) + (v === '' ? text : num)(c, v)
   const ops = ['add', 'subtract', 'multiply', 'divide'].map((o) => b('operator_' + o, num('NUM1', '') + num('NUM2', ''))).join('') + gap + b('operator_random', num('FROM', 1) + num('TO', 10)) + gap + b('operator_gt', text('OPERAND1', '') + text('OPERAND2', 50)) + b('operator_lt', text('OPERAND1', '') + text('OPERAND2', 50)) + b('operator_equals', text('OPERAND1', '') + text('OPERAND2', 50)) + gap + b('operator_and') + b('operator_or') + b('operator_not') + gap +
     b('operator_join', text('STRING1', 'apple ') + text('STRING2', 'banana')) + b('operator_letter_of', num('LETTER', 1, 'math_whole_number') + text('STRING', 'apple')) + b('operator_length', text('STRING', 'apple')) + b('operator_contains', text('STRING1', 'apple') + text('STRING2', 'a')) + gap + b('operator_mod', num('NUM1', '') + num('NUM2', '')) + b('operator_round', num('NUM', '')) + b('operator_mathop', num('NUM', ''))
@@ -69,7 +81,7 @@ function toolbox(vm) {
   return `<xml style="display:none">${C('Motion', 'motion', '#4C97FF', '#3373CC', motion)}${C('Looks', 'looks', '#9966FF', '#774DCB', looks)}${C('Sound', 'sound', '#CF63CF', '#BD42BD', snd)}${C('Events', 'events', '#FFBF00', '#CC9900', events)}${C('Control', 'control', '#FFAB19', '#CF8B17', control)}${C('Sensing', 'sensing', '#5CB1D6', '#2E8EB8', sensing)}${C('Operators', 'operators', '#59C059', '#389438', ops)}${C('Variables', 'variables', '#FF8C1A', '#DB6E00', '', 'custom="VARIABLE"')}${C('My Blocks', 'myBlocks', '#FF6680', '#FF4D6A', '', 'custom="PROCEDURE"')}${extra}</xml>`
 }
 
-const current = { vm: null, ask: null } // the workspace on screen now
+const current = { vm: null, ask: null, name: null, pick: null } // the workspace on screen now
 let menusDone = false
 function liveMenus(B) { // menus that list this project's own sprites, costumes, sounds and backdrops
   if (menusDone) return
@@ -96,8 +108,12 @@ function liveMenus(B) { // menus that list this project's own sprites, costumes,
   }
   B.VerticalFlyout.getCheckboxState = (id) => { const m = vm().runtime.monitorBlocks._blocks[id]; return m ? m.isMonitored : false }
   B.FlyoutExtensionCategoryHeader.getExtensionState = () => 'ready'
-  B.FieldNote && (B.FieldNote.playNote_ = () => {})
-  B.prompt = (message, value, done, title) => current.ask({ title: title || message, value }).then((v) => { if (v !== null) done(v, [], { scope: 'global', isCloud: false }) })
+  B.FieldNote && (B.FieldNote.playNote_ = (n, ext) => vm().runtime.emit('PLAY_NOTE', n, ext))
+  if (B.FieldColourSlider) B.FieldColourSlider.activateEyedropper_ = (done) => current.pick?.().then((c) => c && done(c))
+  B.prompt = (message, value, done, title, type) => { // new or renamed variables, lists and messages
+    const rename = value !== '' && value !== undefined, msg = type === B.BROADCAST_MESSAGE_VARIABLE_TYPE, stage = vm().editingTarget?.isStage, R = vm().runtime
+    current.name({ title: title || message, message: title ? message : '', value, scope: !rename && !msg && !stage, ok: rename ? 'Rename' : 'OK', taken: (n, all) => (all ? R.getAllVarNamesOfType(type) : Object.values(vm().editingTarget.variables).filter((x) => x.type === type).map((x) => x.name).concat(Object.values(R.getTargetForStage().variables).filter((x) => x.type === type).map((x) => x.name))).some((x) => x.toLowerCase() === n.toLowerCase()) }).then((r) => r && done(r.name, R.getAllVarNamesOfType(type), { scope: r.scope, isCloud: false }))
+  }
   B.alert = (m, done) => { current.ask({ title: m, only: true }).then(() => done?.()) }
   B.confirm = (m, done) => { current.ask({ title: m, yes: true }).then((v) => done(v !== null)) }
 }
@@ -107,14 +123,15 @@ function colours(B, dark) {
   Object.assign(c, { workspace: dark ? '#120D1D' : '#FFFFFF', flyout: dark ? '#171024' : '#F7F4FF', toolbox: dark ? '#0F0A18' : '#FFFFFF', toolboxSelected: dark ? '#241A3A' : '#EDE6FF', toolboxText: dark ? '#CFC6E6' : '#4A3B70', scrollbar: dark ? '#3A2F56' : '#D6CCEE', scrollbarHover: '#8E6BF0', insertionMarker: dark ? '#FFFFFF' : '#000000', stackGlow: '#FFD84D', replacementGlow: '#FFFFFF' })
 }
 
+export const media = vendor + 'media/'
 export class Blocks {
-  constructor(vm, host, ask) {
+  constructor(vm, host, { ask, name, pick, block }) {
     const B = window.Blockly
-    this.vm = vm; this.B = B; this.host = host; current.vm = vm; current.ask = ask
+    this.vm = vm; this.B = B; this.host = host; Object.assign(current, { vm, ask, name, pick })
     colours(B, document.documentElement.dataset.theme !== 'light')
     liveMenus(B)
     const small = matchMedia('(max-width: 820px)').matches
-    this.ws = B.inject(host, { media: vendor + 'media/', toolbox: toolbox(vm), zoom: { controls: true, wheel: true, startScale: small ? 0.62 : 0.72, minScale: 0.3, maxScale: 2 }, grid: { spacing: 40, length: 2, colour: document.documentElement.dataset.theme === 'light' ? '#E3DBF7' : '#2A2140' }, comments: true, collapse: false, sounds: false })
+    this.ws = B.inject(host, { media, toolbox: toolbox(vm), zoom: { controls: true, wheel: true, startScale: small ? 0.62 : 0.72, minScale: 0.3, maxScale: 2 }, grid: { spacing: 40, length: 2, colour: document.documentElement.dataset.theme === 'light' ? '#E3DBF7' : '#2A2140' }, comments: true, collapse: false, sounds: false })
     this.small = small
     if (small) { // phones: the block list opens when a colour is tapped and closes after a drag
       const fly = this.ws.getFlyout(), rect = fly.getClientRect.bind(fly)
@@ -128,16 +145,7 @@ export class Blocks {
       host.addEventListener('pointerdown', (e) => { if (e.target.classList?.contains('blocklyMainBackground')) this.list(false) }, true)
     }
     this.ws.registerToolboxCategoryCallback('VARIABLE', B.DataCategory)
-    B.Procedures.externalProcedureDefCallback = (mutation, done) => ask({ title: 'Name your block', value: 'my block', inputs: true }).then((r) => {
-      if (r === null) return
-      const name = typeof r === 'string' ? r : r.name, n = typeof r === 'string' ? 0 : r.inputs
-      const args = Array.from({ length: n }, (_, i) => ['size', 'speed', 'amount'][i])
-      mutation.setAttribute('proccode', [name, ...args.map(() => '%s')].join(' '))
-      mutation.setAttribute('argumentids', JSON.stringify(args.map(() => B.utils.genUid())))
-      mutation.setAttribute('argumentnames', JSON.stringify(args))
-      mutation.setAttribute('argumentdefaults', JSON.stringify(args.map(() => '')))
-      done(mutation); this.refresh()
-    })
+    B.Procedures.externalProcedureDefCallback = (mutation, done) => block(B, mutation, media, this.ws).then((m) => { if (m) done(m); this.refresh(); if (m) this.category('myBlocks') })
     this.ws.addChangeListener(vm.blockListener)
     this.ws.getFlyout().getWorkspace().addChangeListener(vm.flyoutBlockListener)
     this.ws.getFlyout().getWorkspace().addChangeListener(vm.monitorBlockListener)

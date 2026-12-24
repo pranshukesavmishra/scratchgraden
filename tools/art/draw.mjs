@@ -12,7 +12,7 @@ export class Pic {
   constructor(w, h, cx = w / 2, cy = h / 2) { Object.assign(this, { w, h, cx, cy, defs: '', body: '' }) }
   fill(f) { if (!Array.isArray(f)) return f; const id = 'g' + n++; const st = `<stop offset="0" stop-color="${f[0]}"/><stop offset="1" stop-color="${f[1]}"/>`; this.defs += f[2] === 'glow' ? `<radialGradient id="${id}">${st}</radialGradient>` : f[2] === 'r' ? `<radialGradient id="${id}" cx="0.4" cy="0.32" r="0.75">${st}</radialGradient>` : `<linearGradient id="${id}" x1="0" y1="0" x2="${f[2] === 'x' ? 1 : 0}" y2="${f[2] === 'x' ? 0 : 1}">${st}</linearGradient>`; return `url(#${id})` }
   o(t, o, f, s, sw = 3) { this.body += el(t, { ...o, fill: f === undefined || f === null ? 'none' : this.fill(f), stroke: s, 'stroke-width': s ? sw : undefined, 'stroke-linejoin': s ? 'round' : undefined, 'stroke-linecap': s ? 'round' : undefined }); return this }
-  rect(x, y, w, h, rx, f, s, sw) { return this.o('rect', { x, y, width: w, height: h, rx }, f, s, sw) }
+  rect(x, y, w, h, rx, f, s, sw) { return this.o('rect', rx ? { x, y, width: w, height: h, rx, ry: rx } : { x, y, width: w, height: h }, f, s, sw) } // rx and ry both: the paint editor reads each
   circ(cx, cy, r, f, s, sw) { return this.o('circle', { cx, cy, r }, f, s, sw) }
   oval(cx, cy, rx, ry, f, s, sw) { return this.o('ellipse', { cx, cy, rx, ry }, f, s, sw) }
   path(d, f, s, sw) { return this.o('path', { d }, f, s, sw) }
