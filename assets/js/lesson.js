@@ -73,7 +73,7 @@
       h("a", { class: "btn primary block", href: c.href }, ["▶ Open the build"])
     ];
     if (GN.isTutor()) kids.push(h("a", { class: "btn ghost block", href: "exercise.html?build=" + c.ref + "&show=done" }, ["🔍 Finished code (tutor only)"]));
-    return card(name, name === "Tough build" ? "🏆" : "🛠", kids, "lp-build");
+    return card(name, name === "Boss build" ? "🏆" : "🛠", kids, "lp-build");
   }
 
   function mdBold(t) {
@@ -157,8 +157,9 @@
     main.appendChild(assessCard());
 
     /* ---- sidebar ---- */
-    if (S.content) side.appendChild(buildCard(S.content, S.tough ? "Easy build" : "Today's build"));
-    if (S.tough) side.appendChild(buildCard(S.tough, "Tough build"));
+    if (S.content) side.appendChild(buildCard(S.content, S.tough ? "Warm-up" : "Today's build"));
+    if (S.tough) side.appendChild(buildCard(S.tough, "Build"));
+    if (S.boss) side.appendChild(buildCard(S.boss, "Boss build"));
     side.appendChild(card("Learning objectives", "🎯", [
       h("ul", { class: "lp-obj" }, S.objectives.map(function (o) { return h("li", {}, [o]); }))
     ]));
@@ -322,8 +323,9 @@
     main.appendChild(card("Stuck? Try this", "🫱", [h("p", {}, [S.support])], "lp-hook"));
     main.appendChild(card("Finished early? Challenge", "🚀", [h("p", {}, [S.stretch])], "lp-hw"));
 
-    if (S.content) side.appendChild(buildCard(S.content, S.tough ? "Easy build" : "Today's build"));
-    if (S.tough) side.appendChild(buildCard(S.tough, "Tough build"));
+    if (S.content) side.appendChild(buildCard(S.content, S.tough ? "Warm-up" : "Today's build"));
+    if (S.tough) side.appendChild(buildCard(S.tough, "Build"));
+    if (S.boss) side.appendChild(buildCard(S.boss, "Boss build"));
     side.appendChild(card("Your homework", "🏠", [h("p", {}, [S.homework])], "lp-hw"));
     side.appendChild(card("Test yourself", "🧠", [
       h("p", { class: "lp-note" }, ["Ten questions on this topic, with an explanation for every answer."]),

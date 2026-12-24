@@ -1,14 +1,69 @@
-const chick = (n, x, y) => ({ name: 'Baby ' + n, from: 'Hatchling', x, y, size: 85, costumes: ['hatchling-a', 'hatchling-b', 'hatchling-c'], code: `
+// warm-up helpers
+const near48 = (inner, pad) => [`if <(raining) = 1> then`, `  if <(([x position] of [Cloud]) - (x position)) > -42> then`, `    if <(([x position] of [Cloud]) - (x position)) < 42> then`, ...inner.map((l) => '      ' + l), `    end`, `  end`, `end`].map((l) => pad + l).join('\n')
+const plant48 = (n, look, thirst) => ({ name: 'Plant ' + n, from: 'Scenery', costumes: [look], x: -270 + n * 90, y: -80, size: 100, vars: { water: 13, thirst }, sounds: ['Pop'], give: `
 when green flag clicked
-go to x: ${x} y: ${y}
-switch costume to [hatchling-a]
+set [thirst] to ${thirst}`, code: `
+when green flag clicked
+clear graphic effects
+set [water] to 13
 wait 0.1 seconds
-wait until <touching [Hen] ?>
-start sound [Chirp]
-switch costume to [hatchling-b]
-change [left] by -1
-glide 1.5 secs to x: ${-215 + n * 25} y: ${-130}
-switch costume to [hatchling-c]` })
+repeat until <(part) = [end]>
+  if <(water) > 0> then
+    change [water] by (0 - (thirst))
+${near48(['change [water] by 0.6'], '    ')}
+    if <touching [Slime] ?> then
+      change [water] by -0.06
+    end
+    if <(water) > 20> then
+      set [water] to 20
+    end
+  else
+    set [water] to 0
+    set [brightness] effect to -60
+  end
+  set size to (45 + ((water) * 4)) %
+  set y to (((size) * 0.41) - 121)
+end
+if <(water) > 0> then
+  change [alive] by 1
+  start sound [Pop]
+end` })
+const meter48 = (n) => ({ name: 'Water ' + n, from: 'Meter', x: -270 + n * 90, y: -147, size: 72, costume: 'm13', give: `
+when green flag clicked
+forever
+  switch costume to ((round ([water] of [Plant ${n}])) + 1)
+end` })
+const drop48 = (n) => ({ name: 'Drop ' + n, from: 'Shot', costumes: ['orb'], x: -40 + n * 20, y: 62 - n * 22, size: 48, visible: false, give: `
+when green flag clicked
+hide
+forever
+  wait until <(raining) = 1>
+  go to x: (([x position] of [Cloud]) + ${n * 20 - 40}) y: ${88 - n * 6}
+  show
+  repeat until <(y position) < -112>
+    change y by -${13 + n * 2}
+  end
+  hide
+end` })
+const star48 = (n, wish) => ({ name: 'Star ' + n, from: 'Medal', costumes: ['empty', 'gold'], x: -160 + n * 80, y: 20, size: 60, visible: false, sounds: ['Win', 'Low Boing'], code: `
+when green flag clicked
+hide
+switch costume to [empty]
+wait 0.1 seconds
+wait until <(part) = [end]>
+wait ${(n * 0.6).toFixed(1)} seconds
+if <${wish}> then
+  switch costume to [gold]
+  start sound [Win]
+else
+  start sound [Low Boing]
+end
+set size to 60 %
+show
+repeat 10
+  change size by 14
+end` })
+// end of warm-up helpers
 export default {
   id: 'L1S48', title: 'Capstone: objective and score', concept: 'Main goal, side goals and feedback',
   goals: ['I can give a game one clear main goal.', 'I can add a side goal that players may choose.', 'I can answer every important action with a message, a sound or a score.'],
@@ -33,44 +88,103 @@ export default {
   stretch: 'Add a hidden third objective that is mentioned only in the final score table.',
   homework: 'Invent a main goal and a side goal for tidying a room. What feedback would tell you that you are half done?',
   easy: {
-    title: 'Garden Rescue', story: 'Four eggs rolled off into the garden. Mother hen has one goal: bring every baby back to the nest corner.', how: 'Arrow keys move the hen. Touch an egg, and the chick hatches and runs home.',
-    backdrops: ['Forest'], vars: { left: 4 }, show: ['left'],
-    sprites: [
-      chick(1, 170, 40), chick(2, 60, -30), chick(3, 190, -110), chick(4, -60, 20),
-      { name: 'Hen', from: 'Hen', x: -170, y: -70, size: 70, rot: 'left-right', costumes: ['hen-a', 'hen-b'], sounds: ['Triumph'], code: `
+    title: 'You Are the Cloud', story: 'Five young trees stand in the hot sun, and each one is thirsty in its own way. You are the only cloud in the sky. Rain makes you smaller, so rain at the right place. And who is that slime at the left?', how: 'Left and right arrows fly the cloud, hold space to rain. Main goal: save the trees for 45 seconds. Side goal: catch 4 falling stars.',
+    backdrops: ['Soft Day'], vars: { part: 'play', time: 45, tank: 100, raining: 0, seeds: 0, alive: 0 }, show: [{ name: 'time', x: 6, y: 6 }, { name: 'seeds', x: 6, y: 34 }],
+    stage: { sounds: ['Cheer'], give: `
 when green flag clicked
-set [left] to 4
-go to x: -170 y: -60
-wait 0.1 seconds
-repeat until <(left) = 0>
-  say (join (left) [ to find])
-  if <key [right arrow] pressed?> then
-    point in direction 90
-    move 5 steps
-  end
-  if <key [left arrow] pressed?> then
-    point in direction -90
-    move 5 steps
-  end
-  if <key [up arrow] pressed?> then
-    change y by 5
-  end
-  if <key [down arrow] pressed?> then
-    change y by -5
-  end
+set [part] to [play]
+set [time] to 45
+set [seeds] to 0
+set [alive] to 0
+repeat 45
+  wait 1 seconds
+  change [time] by -1
 end
+set [part] to [end]
+start sound [Cheer]` },
+    sprites: [
+      { name: 'Ground', from: 'Ground Strip', costumes: ['grass'], x: 0, y: -150 },
+      plant48(1, 'tree', 0.022), plant48(2, 'pine', 0.036), plant48(3, 'tree', 0.026), plant48(4, 'pine', 0.045), plant48(5, 'tree', 0.031),
+      meter48(1), meter48(2), meter48(3), meter48(4), meter48(5),
+      { name: 'Slime', x: -212, y: -106, size: 75, costumes: ['slime-a', 'slime-b'], rot: 'left-right', sounds: ['Splash'], code: `
+when green flag clicked
+hide
+wait 0.1 seconds
+repeat until <(part) = [end]>
+  go to x: -235 y: -106
+  wait (pick random 2 to 5) seconds
+  show
+  repeat until <(x position) > 225>
+    change x by 1.3
+${near48(['start sound [Splash]', 'switch costume to [slime-b]', 'glide 0.7 secs to x: -235 y: -106', 'set x to 235'], '    ')}
+  end
+  switch costume to [slime-a]
+  hide
+end` },
+      drop48(1), drop48(2), drop48(3),
+      { name: 'Falling Star', from: 'Spark', costumes: ['star'], x: 120, y: 150, size: 140, sounds: ['Collect'], code: `
+when green flag clicked
+hide
+wait 0.1 seconds
+repeat until <(part) = [end]>
+  wait (pick random 2 to 4) seconds
+  go to x: (pick random -200 to 200) y: 175
+  show
+  repeat until <(y position) < 50>
+    change y by -1.6
+    turn right 6 degrees
+    if <touching [Cloud] ?> then
+      change [seeds] by 1
+      start sound [Collect]
+      set y to 40
+    end
+  end
+  hide
+end` },
+      { name: 'Cloud', from: 'Scenery', costumes: ['cloud'], x: 0, y: 104, size: 160, rot: "don't rotate", give: `
+when green flag clicked
+set [brightness] effect to -14
+say [Main goal: keep the trees green!] for 2.5 seconds
 wait 1.5 seconds
-start sound [Triumph]
-say [All home! Goal reached.]` }
+say [Side goal: catch 4 stars!] for 2.5 seconds
+wait until <(part) = [end]>
+wait 2.4 seconds
+say (join (join (alive) [ trees saved, ]) (join (seeds) [ stars caught]))`, code: `
+when green flag clicked
+go to x: 0 y: 104
+set [tank] to 100
+forever
+  if <key [left arrow] pressed?> then
+    change x by -7
+  end
+  if <key [right arrow] pressed?> then
+    change x by 7
+  end
+  set [raining] to 0
+  if <key [space] pressed?> then
+    if <(tank) > 1> then
+      set [raining] to 1
+      change [tank] by -1
+    end
+  end
+  if <(raining) = 0> then
+    if <(tank) < 100> then
+      change [tank] by 0.6
+    end
+  end
+  set size to (70 + ((tank) * 0.9)) %
+end` },
+      star48(1, '(alive) > 2'), star48(2, '(alive) = 5'), star48(3, '(seeds) > 3')
     ],
     steps: [
-      { title: 'Say the goal', do: 'Make a variable called left and set it to 4. The hen always says how many eggs are still to find.', code: 'say (join (left) [ to find])' },
-      { title: 'Move the hen', do: 'Add arrow keys inside a repeat until left is 0.' },
-      { title: 'Rescue one chick', do: 'The egg waits until it touches the hen, then changes left by -1. With wait until it can count only once.' },
-      { title: 'Show that it worked', do: 'Give feedback: a chirp, a new costume and a glide to the nest corner.', code: 'start sound [Chirp]\nglide 1.5 secs to x: -190 y: -130' },
-      { title: 'All four, then the win', do: 'Copy the script to the other chicks. After the loop, the hen celebrates.' }
+      { title: 'Fly the cloud', do: 'Two key checks in one forever loop move the cloud. Its size comes from the variable tank, so you can see how much rain is left.', code: 'set size to (70 + ((tank) * 0.9)) %' },
+      { title: 'Rain that runs out', do: 'While space is held and tank is larger than 1, raining is 1 and tank gets smaller. Without rain, the tank fills up again slowly.' },
+      { title: 'A thirsty tree', do: 'Tree 1 loses its own thirst from its own water, again and again. The cloud helps only when it rains and stands less than 42 steps away. Size shows the water.', code: 'if <(([x position] of [Cloud]) - (x position)) < 42> then\n  change [water] by 0.6\nend' },
+      { title: 'Five trees, one script', do: 'Drag the finished script onto the other four trees. Each tree already has its own number for thirst. Watch: which one dries out first?' },
+      { title: 'The slime', do: 'It crawls through the garden and drinks from every tree it touches. Rain on its head and it hurries home.' },
+      { title: 'Main goal and side goal', do: 'Stars fall now and then. At the end, three medals look at the numbers: 3 trees saved, all 5 trees saved, 4 stars caught.', code: 'if <(alive) = 5> then\n  switch costume to [gold]\nend' }
     ],
-    play: [['is', 'v("left") === 4', 'starts'], ['key', 'right arrow', 0.5], ['is', 's("Hen").x > -140 && s("Hen").saying.includes("4 to find")', 'moves and says the goal'], ['put', 'Hen', -60, 20], ['wait', 0.3], ['is', 'v("left") === 3', 'a chick counts once'], ['wait', 0.4], ['put', 'Hen', -10, -80], ['shot'], ['wait', 1.2], ['is', 's("Baby 4").x < -100 && s("Baby 4").costume === "hatchling-c"', 'it runs home'], ['put', 'Hen', 60, -30], ['wait', 0.1], ['put', 'Hen', 170, 40], ['wait', 0.1], ['put', 'Hen', 190, -110], ['wait', 2], ['is', 'v("left") === 0 && s("Hen").saying.includes("All home")', 'win'], ['flag'], ['is', 'v("left") === 4 && s("Baby 1").x === 170', 'resets']]
+    play: [['wait', 0.3], ['down', 'space'], ['wait', 1], ['is', 'v("raining") === 1 && v("tank") < 85 && v("water", "Plant 3") > v("water", "Plant 1") + 5 && s("Cloud").size < 150', 'rain helps the tree below and the cloud gets smaller'], ['up', 'space'], ['key', 'left arrow', 0.85], ['is', 's("Cloud").x < -150 && v("raining") === 0', 'the cloud flies left'], ['down', 'space'], ['wait', 0.5], ['shot'], ['up', 'space'], ['put', 'Slime', -175, -106], ['wait', 0.2], ['is', 's("Slime").visible === false || s("Slime").x > -200', 'the slime is on its way'], ['wait', 4], ['down', 'space'], ['wait', 3.5], ['up', 'space'], ['is', 'v("tank") < 30', 'the tank runs low'], ['set', 'water', 0.01], ['wait', 0.5], ['is', '[1,2,3,4,5].some((n) => v("water", "Plant " + n) === 0)', 'a dry tree stays dry'], ['put', 'Falling Star', -174, 104], ['wait', 25], ['set', 'seeds', 4], ['wait', 16], ['is', 'v("part") === "end" && s("Star 3").costume === "gold" && s("Star 2").costume === "empty" && s("Star 2").visible', 'the medals tell main goal and side goal'], ['is', 's("Cloud").saying.includes("trees saved")', 'the cloud reads the result'], ['flag'], ['wait', 0.4], ['is', 'v("time") === 45 && v("seeds") === 0 && !s("Star 1").visible && [1,2,3,4,5].every((n) => v("water", "Plant " + n) > 12)', 'a new day starts clean']]
   },
   tough: {
     title: 'Pirate Bay', story: 'Captain Parrot can open the old chest only with a complete map. The three parts are in bottles on the beach. Gold coins lie around too, but the tide is coming in.', how: 'Arrow keys fly the parrot. Main goal: 3 bottles, then the chest. Side goal: up to 8 coins. The crab costs you 5 points.',

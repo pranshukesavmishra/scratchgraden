@@ -114,6 +114,7 @@ function stack(list) {
   return { h: y, w, svg: out }
 }
 function block(n) {
+  if (n.shape.trim() === '%' && n.slots.length === 1 && /round|bool/.test(n.slots[0].kind)) { const b = slot(n.slots[0], COLORS.Variables, '', n); return { w: b.w, h: b.h, svg: `<g class="blk" data-id="${n.id}">${b.svg}</g>` } } // a value on its own
   const c = COLORS[n.cat], defining = /^define/i.test(n.text)
   const inn = inline(n, c, n.shape), h = Math.max(48, inn.h + 16), w = Math.max(n.body ? 160 : n.hat ? 116 : 72, inn.w + 24)
   const top = n.hat ? (defining ? 'M0 20a20 20 0 0 1 20-20' : 'M0 0c25-22 71-22 96 0') : `M0 4a4 4 0 0 1 4-4H12${NR}`

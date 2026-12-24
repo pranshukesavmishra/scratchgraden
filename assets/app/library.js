@@ -20,6 +20,7 @@ export async function asset(name) { // Uint8Array, or null when it is not one of
 const MIME = { svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', wav: 'audio/wav', mp3: 'audio/mpeg' }
 export const picture = once(async (name) => URL.createObjectURL(new Blob([await asset(name)], { type: MIME[name.split('.').pop()] })))
 export async function project(key) { // 'start/S1E1', 'start/chatbot', 'done/S1E1', 'start/L1-08'
-  const n = (await index()).projects[key]
-  return n === undefined ? null : structuredClone((await file('projects-' + n))[key])
+  const n = (await index()).projects[key]; if (n === undefined) return null
+  const all = await file('projects-' + n); own(all['art/' + key.split('/')[1]])
+  return structuredClone(all[key])
 }

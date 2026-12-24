@@ -19,7 +19,7 @@ const tutor = (() => { try { return localStorage.getItem('gn_role') === 'tutor' 
 async function open() {
   if (what === 'play') { document.body.classList.add('playing'); const s = await player(host, id); s.flag?.(); return }
   const solved = what === 'solved'
-  await studio(host, { key: (solved ? 'done-' : 'ex-') + id, title: b?.title ?? (id === 'new' ? 'My project' : id), start: id === 'new' ? null : (solved ? 'done/' : 'start/') + id, steps: b && !solved ? steps(id, b) : undefined, extra: b?.ext, finished: tutor && !solved && (b || /^S\d/.test(id)) ? 'done/' + id : undefined })
+  await studio(host, { key: (solved ? 'done-' : 'ex-') + id, title: b?.title ?? (id === 'new' ? 'My project' : id), start: id === 'new' ? null : (solved ? 'done/' : 'start/') + id, steps: b && !solved ? steps(id, b) : undefined, lead: b?.lead, extra: b?.ext, finished: tutor && !solved && (b || /^S\d/.test(id)) ? 'done/' + id : undefined })
 }
 // Anything that goes wrong while opening shows a friendly note and a button that really tries again.
 async function start() {

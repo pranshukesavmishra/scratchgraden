@@ -120,7 +120,7 @@ function liveMenus(B) { // menus that list this project's own sprites, costumes,
 
 function colours(B, dark) {
   const c = B.Colours
-  Object.assign(c, { workspace: dark ? '#120D1D' : '#FFFFFF', flyout: dark ? '#171024' : '#F7F4FF', toolbox: dark ? '#0F0A18' : '#FFFFFF', toolboxSelected: dark ? '#241A3A' : '#EDE6FF', toolboxText: dark ? '#CFC6E6' : '#4A3B70', scrollbar: dark ? '#3A2F56' : '#D6CCEE', scrollbarHover: '#8E6BF0', insertionMarker: dark ? '#FFFFFF' : '#000000', stackGlow: '#FFD84D', replacementGlow: '#FFFFFF' })
+  Object.assign(c, { workspace: dark ? '#131A26' : '#FFFFFF', flyout: dark ? '#18203A' : '#F7F4FF', toolbox: dark ? '#131A26' : '#FFFFFF', toolboxSelected: dark ? '#2A2350' : '#EDE6FF', toolboxText: dark ? '#CFC6E6' : '#4A3B70', scrollbar: dark ? '#3A3566' : '#D6CCEE', scrollbarHover: '#8E6BF0', insertionMarker: dark ? '#FFFFFF' : '#000000', stackGlow: '#FFD84D', replacementGlow: '#FFFFFF' })
 }
 
 export const media = vendor + 'media/'

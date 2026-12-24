@@ -1,22 +1,3 @@
-const card = (name, from, x, line, size, extra = '', costumes) => ({ name, from, x, y: 55, size, vars: { seen: 0 }, ...(costumes ? { costumes } : {}), code: `
-when green flag clicked
-set [seen] to 0
-clear graphic effects
-go to x: ${x} y: 55
-show${extra}
-
-when this sprite clicked
-if <(parts) < 4> then
-  start sound [Finger Snap]
-  set [note] to [${line}]
-  if <(seen) = 0> then
-    set [seen] to 1
-    change [parts] by 1
-    change size by 10
-    wait 0.2 seconds
-    change size by -10
-  end
-end`, sounds: ['Finger Snap'] })
 const demo = (body) => `
 
 when green flag clicked
@@ -24,7 +5,46 @@ wait 0.1 seconds
 wait until <(parts) = 4>
 wait 1 seconds
 ${body}`
-const withDemo = (c, body) => ({ ...c, code: c.code + demo(body) })
+// warm-up helpers
+const road46 = (n, y) => ({ name: 'Road ' + n, from: 'Ground Strip', costumes: ['road'], x: 0, y, rot: "don't rotate" })
+const car46 = (name, look, y, speed, start) => ({ name, from: 'Racer', costumes: [look], x: start, y, dir: speed > 0 ? 90 : -90, give: `
+when green flag clicked
+go to x: ${start} y: ${y}
+forever
+  change x by ${speed}
+  if <(x position) ${speed > 0 ? '> 245' : '< -245'}> then
+    set x to ${speed > 0 ? -245 : 245}
+  end
+  if <touching [Pixel] ?> then
+    set [hit] to 1
+  end
+end` })
+const heart46 = (n) => ({ name: 'Heart ' + n, from: 'Life', costumes: ['full', 'empty'], x: 122 + n * 30, y: 160, size: 78, give: `
+when green flag clicked
+forever
+  if <(hearts) > ${n - 1}> then
+    switch costume to [full]
+  else
+    switch costume to [empty]
+  end
+end` })
+const card46 = (name, look, x, wish, line) => ({ name: name + ' Card', from: 'Picture Card', costumes: ['back', look], x, y: -146, size: 78, sounds: ['Fairydust'], code: `
+when green flag clicked
+switch costume to [back]
+set size to 78 %
+wait 0.1 seconds
+wait until <${wish}>
+start sound [Fairydust]
+switch costume to [${look}]
+change [cards] by 1
+repeat 6
+  change size by 8
+end
+repeat 6
+  change size by -8
+end
+say [${line}] for 2 seconds` })
+// end of warm-up helpers
 export default {
   id: 'L1S46', title: 'Capstone: plan your game', concept: 'Goal, controls, danger and end: a plan before the code',
   goals: ['I can plan a game with four parts: goal, controls, danger and end.', 'I can choose the smallest version that is already fun.', 'I can build in a good order and test after each part.'],
@@ -49,43 +69,105 @@ export default {
   stretch: 'Plan the same goal with two different dangers, and write down which would be easier to build and why.',
   homework: 'Write the four lines for your own game on a sheet of paper. Ask someone at home to guess the game from the lines.',
   easy: {
-    title: 'Plan Board', story: 'Four cards hang on the board, one for each part of a plan. Read all four, and the cards come to life as a tiny game.', how: 'Click the star, the arrow, the lightning and the stop sign. Then use the right arrow key to walk to the star.',
-    backdrops: ['Chalkboard'], vars: { parts: 0, note: '' }, show: ['parts'],
+    title: 'The Living Plan', story: 'Every good game has a goal, a danger, a way to win and a way to lose. Four cards lie on the table, face down. A card turns over only when the player really meets that part in your game. Can you wake up all four?', how: 'Arrow keys walk. Cross the road to the gem, then it jumps to the other side. 5 gems win, 3 hits lose. Space plays again.',
+    backdrops: ['Grass Field'], vars: { part: 'play', gems: 0, hearts: 3, hit: 0, cards: 0 }, show: [{ name: 'gems', x: 6, y: 6 }],
     sprites: [
-      withDemo(card('Goal', 'Star', -100, 'Goal: what does the player want?', 110), 'glide 1 secs to x: 190 y: -100'),
-      withDemo(card('Controls', 'Arrow1', -35, 'Controls: which keys do what?', 90, '', ['arrow1-a']), 'glide 1 secs to x: 0 y: 120'),
-      withDemo(card('Danger', 'Lightning', 35, 'Danger: what can stop you?', 40), 'repeat until <(parts) = 5>\n  glide 1 secs to x: 40 y: 60\n  glide 1 secs to x: 40 y: -110\nend\nhide'),
-      withDemo(card('End', 'Stop', 100, 'End: how do you win or lose?', 100), 'hide'),
-      { name: 'Planner', from: 'Beetle', x: -185, y: -100, size: 75, sounds: ['Win'], code: `
+      road46(1, -42), road46(2, 18), road46(3, 78),
+      car46('Red Car A', 'red', -42, 4, -200), car46('Red Car B', 'red', -42, 4, 45), car46('Blue Car A', 'blue', 18, -5.5, 180), car46('Blue Car B', 'blue', 18, -5.5, -65), car46('Gold Car', 'gold', 78, 8, -120),
+      { name: 'Table', from: 'Text Card', costumes: ['wide'], x: 0, y: -148, size: 100 },
+      heart46(1), heart46(2), heart46(3),
+      { name: 'Gem', from: 'Jewel', costumes: ['pink', 'blue', 'green', 'gold'], x: 60, y: 138, size: 85, sounds: ['Collect'], code: `
 when green flag clicked
-set [parts] to 0
-set [note] to [Click the four cards to make a plan.]
-go to x: -185 y: -100
-repeat until <(parts) = 4>
-  say (note)
-end
+go to x: 60 y: 138
+forever
+  wait until <touching [Pixel] ?>
+  if <(part) = [play]> then
+    start sound [Collect]
+    change [gems] by 1
+    next costume
+    if <(y position) > 0> then
+      go to x: (pick random -200 to 200) y: -90
+    else
+      go to x: (pick random -200 to 100) y: 138
+    end
+    if <(gems) = 5> then
+      set [part] to [win]
+    end
+  end
+end` },
+      { name: 'Pixel', from: 'Pixel Map', x: 0, y: -90, size: 66, costumes: ['down-1', 'up-1', 'side-1'], rot: 'left-right', sounds: ['Bonk'], code: `
+when green flag clicked
+set [cards] to 0
+forever
+  set [gems] to 0
+  set [hearts] to 3
+  set [hit] to 0
+  go to x: 0 y: -90
+  say []
+  set [part] to [play]
+  repeat until <not <(part) = [play]>>
+    if <key [up arrow] pressed?> then
+      switch costume to [up-1]
+      change y by 4
+    end
+    if <key [down arrow] pressed?> then
+      switch costume to [down-1]
+      change y by -4
+    end
+    if <key [left arrow] pressed?> then
+      switch costume to [side-1]
+      point in direction -90
+      change x by -4
+    end
+    if <key [right arrow] pressed?> then
+      switch costume to [side-1]
+      point in direction 90
+      change x by 4
+    end
+    if <(y position) < -90> then
+      set y to -90
+    end
+    if <(hit) = 1> then
+      start sound [Bonk]
+      change [hearts] by -1
+      go to x: 0 y: -90
+      wait 0.1 seconds
+      set [hit] to 0
+      if <(hearts) = 0> then
+        set [part] to [lose]
+      end
+    end
+  end
+  switch costume to [down-1]
+  say (join (join [You ] (part)) [! Press space.])
+  wait until <key [space] pressed?>
+end` },
+      card46('Goal', 'gem', -150, '(gems) > 0', 'Goal: get to the gem!'), card46('Danger', 'bolt', -50, '(hearts) < 3', 'Danger: the cars!'), card46('Win', 'star', 50, '(part) = [win]', 'Win: 5 gems!'), card46('Lose', 'drop', 150, '(part) = [lose]', 'Lose: no hearts left!'),
+      { name: 'Plan Star', from: 'Medal', costumes: ['gold'], x: 0, y: 20, size: 60, visible: false, sounds: ['Triumph'], code: `
+when green flag clicked
+hide
+set size to 60 %
+wait 0.1 seconds
+wait until <(cards) = 4>
 wait 2 seconds
-say [Now play it! Walk to the star.]
-repeat until <touching [Goal] ?>
-  if <key [right arrow] pressed?> then
-    change x by 5
-  end
-  if <touching [Danger] ?> then
-    go to x: -185 y: -100
-  end
+start sound [Triumph]
+show
+repeat 20
+  change size by 14
+  turn right 18 degrees
 end
-set [parts] to 5
-start sound [Win]
-say [Four parts, one game!]` }
+say [Your plan is a real game!] for 3 seconds
+hide` }
     ],
     steps: [
-      { title: 'The first card', do: 'When the star is clicked, put its question into the variable note. The beetle reads note aloud.', code: 'set [note] to [Goal: what does the player want?]' },
-      { title: 'Count each card once', do: 'Give the card its own variable seen. Only the first click adds 1 to parts.', code: 'if <(seen) = 0> then\n  set [seen] to 1\n  change [parts] by 1\nend' },
-      { title: 'Four cards', do: 'Copy the script to the arrow, the lightning and the stop sign, and write their questions.' },
-      { title: 'Cards become the game', do: 'All cards wait until parts is 4. Then the star flies to the finish and the lightning starts its patrol.' },
-      { title: 'Play the plan', do: 'The beetle walks with the right arrow, goes back when the lightning touches it, and wins at the star.' }
+      { title: 'Controls', do: 'The big loop sets all numbers and puts Pixel at the start. The small loop inside checks four arrow keys as long as part is play.', code: 'repeat until <not <(part) = [play]>>\n  if <key [up arrow] pressed?> then\n    change y by 4\n  end\nend' },
+      { title: 'Goal', do: 'When Pixel touches the gem, gems grows by 1 and the gem jumps to the other side of the road. If it was above 0, it goes down. Else it goes up.' },
+      { title: 'Danger', do: 'A car sets hit to 1. Pixel answers: one heart less, back to the start, a short wait, and hit goes back to 0.', code: 'wait 0.1 seconds\nset [hit] to 0' },
+      { title: 'Win and lose', do: 'With 5 gems part becomes win. With no hearts left it becomes lose. The small loop ends, Pixel says the word and waits for space.' },
+      { title: 'Four living cards', do: 'Each card waits until its part of the plan really happens, then turns over. Build the goal card, copy the script to the others and change the wish.', code: 'wait until <(hearts) < 3>\nswitch costume to [bolt]\nchange [cards] by 1' },
+      { title: 'Test the plan', do: 'Play until all four cards are open. You have to win once and lose once. Then the star comes. A game with only three open cards is not finished.' }
     ],
-    play: [['is', 'v("parts") === 0 && s("Planner").saying.includes("Click")', 'starts'], ['click', 'Goal'], ['wait', 0.3], ['is', 'v("parts") === 1 && s("Planner").saying.includes("Goal")', 'a card is read'], ['shot'], ['click', 'Goal'], ['wait', 0.3], ['is', 'v("parts") === 1', 'a card counts once'], ['click', 'Controls'], ['click', 'Danger'], ['click', 'End'], ['wait', 2.4], ['is', 'v("parts") === 4 && s("Goal").x > 150 && !s("End").visible', 'the demo is ready'], ['key', 'right arrow', 0.5], ['is', 's("Planner").x > -150', 'the beetle walks'], ['put', 'Planner', 40, -100], ['wait', 2], ['is', 's("Planner").x === -185', 'danger sends it back'], ['put', 'Planner', 190, -100], ['wait', 0.2], ['is', 's("Planner").saying.includes("one game")', 'win'], ['flag'], ['is', 'v("parts") === 0 && s("End").visible', 'plays again'], ['wait', 1.5], ['is', 's("Goal").x === -100', 'cards are back']]
+    play: [['is', 'v("part") === "play" && s("Goal Card").costume === "back" && v("hearts") === 3', 'starts with closed cards'], ['put', 'Pixel', 60, 126], ['wait', 0.3], ['is', 'v("gems") === 1 && s("Gem").y === -90 && s("Goal Card").costume === "gem"', 'the goal card opens and the gem jumps over'], ['put', 'Pixel', -100, -42], ['wait', 2.2], ['is', 'v("hearts") === 2 && s("Pixel").y === -90 && s("Danger Card").costume === "bolt" && s("Win Card").costume === "back"', 'a car costs one heart and opens the danger card'], ['key', 'up arrow', 0.3], ['key', 'right arrow', 0.3], ['shot'], ['is', 's("Pixel").x > 20', 'the arrow keys walk'], ['set', 'hearts', 1], ['put', 'Pixel', 0, 18], ['wait', 1.8], ['is', 'v("part") === "lose" && s("Lose Card").costume === "drop" && s("Pixel").saying.includes("lose")', 'no hearts: lose'], ['wait', 2.4], ['key', 'space', 0.1], ['wait', 0.2], ['is', 'v("part") === "play" && v("hearts") === 3 && v("gems") === 0 && s("Goal Card").costume === "gem"', 'the next game keeps the open cards'], ['set', 'gems', 4], ['put', 'Gem', 0, -90], ['wait', 0.2], ['is', 'v("part") === "win" && v("cards") === 4', 'five gems win and open the last card'], ['wait', 3], ['is', 's("Plan Star").visible', 'the plan star comes'], ['flag'], ['wait', 0.3], ['is', 'v("cards") === 0 && !s("Plan Star").visible && s("Lose Card").costume === "back" && v("part") === "play"', 'the flag turns all cards over']]
   },
   tough: {
     title: 'Jungle Escape', story: 'The river boat leaves today, and Monkey wants to be on it. The captain asks for three bunches of bananas, and Monkey can carry only one at a time.', how: 'Arrow keys move Monkey. Pick up bananas on the right and bring them to the boat. A bat or snake makes you drop them and costs a life.',

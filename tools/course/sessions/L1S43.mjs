@@ -1,17 +1,3 @@
-const drop = (n) => ({ name: 'Drop ' + n, from: 'Ball', x: -170 + n * 85, y: 150 - n * 35, size: 55, costumes: ['ball-b'], code: `
-when green flag clicked
-hide
-wait ${(n * 0.6).toFixed(1)} seconds
-show
-forever
-  go to x: (pick random -210 to 210) y: 170
-  repeat until <(y position) < -165>
-    change y by (fall)
-    if <touching [Cat] ?> then
-      set [wet] to 1
-    end
-  end
-end` })
 const meteor = (n, extra, wait, size) => ({ name: 'Meteor ' + n, from: 'Rocks', x: n === 1 ? -120 : 90, y: n === 1 ? 120 : 60, size, vars: { close: 0 }, sounds: ['Coin', 'Clang'], code: `
 when green flag clicked
 hide
@@ -43,6 +29,78 @@ forever
     start sound [Coin]
   end
 end` })
+// warm-up helpers
+const crate43 = (n, start) => ({ name: 'Crate ' + n, from: 'Tile', costumes: ['crate'], x: start, y: -102, size: 84, sounds: ['Low Whoosh'], code: `
+when green flag clicked
+hide
+wait 0.1 seconds
+forever
+  wait (pick random ${n} to ${n + 2}) seconds
+  if <(wind) > 0> then
+    go to x: -238 y: -102
+    show
+    repeat until <(x position) > 230>
+      change x by ((storm) + (wind))
+      turn right 9 degrees
+      if <touching [Pixel] ?> then
+        set [hit] to 1
+      end
+    end
+  end
+  if <(wind) < 0> then
+    go to x: 238 y: -102
+    show
+    repeat until <(x position) < -230>
+      change x by ((wind) - (storm))
+      turn left 9 degrees
+      if <touching [Pixel] ?> then
+        set [hit] to 1
+      end
+    end
+  end
+  hide
+end` })
+const ball43 = (n) => ({ name: 'Hail ' + n, from: 'Golf Ball', costumes: ['ball'], x: n * 90 - 270, y: 166, size: 200, visible: false, code: `
+when green flag clicked
+hide
+wait 0.1 seconds
+forever
+  wait until <(hail) = 1>
+  go to x: (${n * 90 - 270} + (shift)) y: 166
+  show
+  wait until <(hail) = 2>
+  repeat until <(y position) < -108>
+    change y by -8
+    change x by ((wind) / 2)
+    if <touching [Pixel] ?> then
+      set [hit] to 1
+    end
+  end
+  hide
+end` })
+const heart43 = (n) => ({ name: 'Heart ' + n, from: 'Life', costumes: ['full', 'empty'], x: 122 + n * 30, y: 158, size: 78, give: `
+when green flag clicked
+forever
+  if <(hearts) > ${n - 1}> then
+    switch costume to [full]
+  else
+    switch costume to [empty]
+  end
+end` })
+const sky43 = (n, x, y, size) => ({ name: 'Cloud ' + n, from: 'Scenery', costumes: ['cloud'], x, y, size, give: `
+when green flag clicked
+go to x: ${x} y: ${y}
+set [brightness] effect to -30
+forever
+  change x by ((wind) / ${n})
+  if <(x position) > 235> then
+    set x to -235
+  end
+  if <(x position) < -235> then
+    set x to 235
+  end
+end` })
+// end of warm-up helpers
 export default {
   id: 'L1S43', title: 'Dodge and survive', concept: 'Survival games: stay safe while the danger grows',
   goals: ['I can count survived seconds as the score.', 'I can make things fall from the top or fly in from the side, again and again.', 'I can make a game harder little by little with a speed variable.'],
@@ -67,46 +125,179 @@ export default {
   stretch: 'Add a calm moment: every 20 seconds all hazards slow down for 3 seconds.',
   homework: 'Ask two people at home to play your game three times each. Write down the times. Is it too easy, too hard or fair?',
   easy: {
-    title: 'Raindrop Dodge', story: 'This cat cannot stand getting wet, and the clouds have just opened. How many seconds can it stay dry?', how: 'Left and right arrows move the cat.',
-    backdrops: ['Urban'], vars: { seconds: 0, fall: -5, wet: 0 }, show: ['seconds'],
-    stage: { code: `
+    title: 'Storm Runner', story: 'A storm rolls over the hills, and the wind changes when it likes. It pushes Pixel, it drives crates over the grass, and every 10 seconds it brings a row of hail. How many seconds can you stand?', how: 'Left and right arrows run, up jumps. The yellow arrow shows the wind. Before the hail falls, find a gap and mind the wind. Space starts again.',
+    backdrops: ['Soft Day'], vars: { part: 'play', time: 0, best: 0, wind: 2, storm: 4, hearts: 3, hit: 0, hail: 0, shift: 0, jump: 0 }, show: [{ name: 'time', x: 6, y: 6 }, { name: 'best', x: 6, y: 34 }],
+    stage: { sounds: ['Boom Cloud'], code: `
 when green flag clicked
-set [seconds] to 0
-set [fall] to -5
-wait 0.1 seconds
-repeat until <(wet) = 1>
-  wait 1 seconds
-  change [seconds] by 1
-  change [fall] by -0.2
-end` },
-    sprites: [drop(1), drop(2), drop(3),
-      { name: 'Cat', from: 'Cat 2', x: 0, y: -130, size: 60, rot: 'left-right', sounds: ['Splash'], code: `
-when green flag clicked
-set [wet] to 0
-go to x: 0 y: -130
-say []
-repeat until <(wet) = 1>
-  if <key [right arrow] pressed?> then
-    point in direction 90
-    move 8 steps
+set [brightness] effect to -28
+forever
+  set [time] to 0
+  set [storm] to 4
+  set [hearts] to 3
+  set [hit] to 0
+  set [part] to [play]
+  repeat until <(hearts) = 0>
+    wait 1 seconds
+    change [time] by 1
+    change [storm] by 0.05
   end
-  if <key [left arrow] pressed?> then
-    point in direction -90
-    move 8 steps
+  set [part] to [end]
+  if <(time) > (best)> then
+    set [best] to (time)
+  end
+  wait until <key [space] pressed?>
+end
+
+when green flag clicked
+forever
+  set [wind] to (pick random -3 to 3)
+  wait (pick random 3 to 6) seconds
+end
+
+when green flag clicked
+set [hail] to 0
+forever
+  wait 8 seconds
+  set [shift] to (pick random -40 to 40)
+  set [hail] to 1
+  start sound [Boom Cloud]
+  set [brightness] effect to 20
+  wait 0.1 seconds
+  set [brightness] effect to -28
+  wait 1.4 seconds
+  set [hail] to 2
+  wait 0.5 seconds
+  set [hail] to 0
+end` },
+    sprites: [
+      sky43(1, -120, 120, 150), sky43(2, 90, 88, 110),
+      { name: 'Hills', from: 'Hill Layer', costumes: ['middle'], x: 0, y: -52, size: 100 },
+      { name: 'Grass', from: 'Ground Strip', costumes: ['grass'], x: 0, y: -150 },
+      { name: 'Wind Arrow', from: 'Aim', costumes: ['arrow'], x: 0, y: 156, size: 70, give: `
+when green flag clicked
+forever
+  if <(wind) = 0> then
+    hide
+  else
+    show
+    point in direction 90
+    if <(wind) < 0> then
+      point in direction -90
+    end
+    set size to (40 + (((wind) * (wind)) * 7)) %
+  end
+end` },
+      crate43(1, -200), crate43(2, 190),
+      { name: 'Pixel', x: 0, y: -87, size: 75, costumes: ['pixel-idle', 'pixel-run1', 'pixel-run2', 'pixel-run3', 'pixel-run4', 'pixel-jump', 'pixel-hurt'], rot: 'left-right', sounds: ['Boing', 'Oops'], give: `
+when green flag clicked
+go to x: 0 y: -87
+clear graphic effects
+say []
+set [jump] to 0
+forever
+  if <(part) = [play]> then
+    change x by (wind)
+    if <key [left arrow] pressed?> then
+      point in direction -90
+      change x by -7
+    end
+    if <key [right arrow] pressed?> then
+      point in direction 90
+      change x by 7
+    end
+    if <key [up arrow] pressed?> then
+      if <(y position) < -86> then
+        set [jump] to 15
+        start sound [Boing]
+      end
+    end
+    change y by (jump)
+    change [jump] by -1.3
+    if <(y position) < -87> then
+      set y to -87
+      set [jump] to 0
+    end
   end
 end
-start sound [Splash]
-say (join [Soaked! Dry seconds: ] (seconds)) for 3 seconds
-stop [all]` }
+
+when green flag clicked
+forever
+  switch costume to [pixel-idle]
+  if <(part) = [end]> then
+    switch costume to [pixel-hurt]
+  end
+  if <(y position) > -80> then
+    switch costume to [pixel-jump]
+  else
+    if <key [left arrow] pressed?> then
+      switch costume to [pixel-run1]
+      wait 0.07 seconds
+      switch costume to [pixel-run3]
+    end
+    if <key [right arrow] pressed?> then
+      switch costume to [pixel-run1]
+      wait 0.07 seconds
+      switch costume to [pixel-run3]
+    end
+  end
+  wait 0.07 seconds
+end`, code: `
+when green flag clicked
+wait 0.1 seconds
+forever
+  wait until <(hit) = 1>
+  if <(hearts) > 0> then
+    start sound [Oops]
+    change [hearts] by -1
+    repeat 6
+      set [ghost] effect to 70
+      wait 0.1 seconds
+      set [ghost] effect to 0
+      wait 0.1 seconds
+    end
+  end
+  set [hit] to 0
+end` },
+      ball43(1), ball43(2), ball43(3), ball43(4), ball43(5),
+      heart43(1), heart43(2), heart43(3),
+      { name: 'Medal', x: 0, y: 40, size: 40, visible: false, costumes: ['empty', 'bronze', 'silver', 'gold'], sounds: ['Win'], code: `
+when green flag clicked
+hide
+wait 0.1 seconds
+forever
+  wait until <(part) = [end]>
+  switch costume to [empty]
+  if <(time) > 19> then
+    switch costume to [bronze]
+  end
+  if <(time) > 39> then
+    switch costume to [silver]
+  end
+  if <(time) > 59> then
+    switch costume to [gold]
+  end
+  start sound [Win]
+  set size to 40 %
+  show
+  repeat 15
+    change size by 16
+    turn right 24 degrees
+  end
+  say (join (time) [ seconds! Press space.])
+  wait until <(part) = [play]>
+  say []
+  hide
+end` }
     ],
     steps: [
-      { title: 'One falling drop', do: 'A drop jumps to a random x at the top, then falls until its y is below -165. Put this in forever.', code: 'go to x: (pick random -210 to 210) y: 170\nrepeat until <(y position) < -165>\n  change y by (fall)\nend' },
-      { title: 'Move the cat', do: 'Give the cat left and right controls that work until wet is 1.' },
-      { title: 'Get wet', do: 'While it falls, each drop asks if it touches the cat. If so, it sets wet to 1.' },
-      { title: 'Count the dry time', do: 'The stage adds 1 to seconds after every second, and makes fall a little more negative.', code: 'wait 1 seconds\nchange [seconds] by 1\nchange [fall] by -0.2' },
-      { title: 'More rain', do: 'Copy the code to the other two drops, with a different wait at the start of each.' }
+      { title: 'Time and hearts', do: 'The big loop on the stage sets all numbers. The inner loop adds 1 to time every second until hearts is 0. storm grows a little, so the game gets faster.', code: 'repeat until <(hearts) = 0>\n  wait 1 seconds\n  change [time] by 1\n  change [storm] by 0.05\nend' },
+      { title: 'The wind', do: 'A second script picks a wind from -3 to 3 every few seconds. Minus blows to the left. Pixel, the clouds and the arrow already listen to it.' },
+      { title: 'Crates over the grass', do: 'With wind to the right a crate starts on the left side, and the other way round. Its speed is storm plus wind. A touch sets hit to 1. Copy the script to crate 2.', code: 'change x by ((storm) + (wind))' },
+      { title: 'One hit, one heart', do: 'When hit is 1, Pixel loses one heart and blinks. hit goes back to 0 only after the blinking, so nobody loses two hearts at once.' },
+      { title: 'Hail every 10 seconds', do: 'hail 1 means: the balls wait at the top, so everybody can look for a gap. hail 2 means: fall. The wind moves them sideways while they fall. Copy the script to all five balls.', code: 'go to x: (0 + (shift)) y: 166\nshow\nwait until <(hail) = 2>' },
+      { title: 'Medals', do: 'At the end the medal looks at time: 20 seconds bronze, 40 silver, 60 gold. Play three rounds and try to beat your best.' }
     ],
-    play: [['is', 'v("wet") === 0 && v("fall") === -5', 'resets'], ['set', 'fall', 0], ['key', 'right arrow', 0.4], ['is', 's("Cat").x > 50', 'cat runs'], ['wait', 2], ['is', 's("Drop 1").visible && s("Drop 3").visible', 'drops are out'], ['put', 'Drop 1', -150, 90], ['put', 'Drop 2', -20, 10], ['put', 'Drop 3', 190, 60], ['shot'], ['is', 'v("seconds") >= 2 && v("wet") === 0', 'time is the score'], ['put', 'Cat', 0, -130], ['put', 'Drop 2', 0, -125], ['wait', 0.2], ['is', 'v("wet") === 1 && s("Cat").saying.includes("Soaked")', 'one drop ends it'], ['wait', 3.3], ['is', '!running()', 'stops'], ['flag'], ['is', 'v("seconds") === 0 && v("wet") === 0 && s("Cat").x === 0', 'plays again']]
+    play: [['is', '(window.rnd43 ??= Math.random, Math.random = () => 0.7, true)', ''], ['flag'], ['wait', 1.2], ['is', 'v("time") === 1 && v("hearts") === 3 && v("wind") === 1', 'time runs and the wind blows'], ['is', '(window.x43 = s("Pixel").x) > 15', 'the wind pushes'], ['key', 'left arrow', 0.5], ['is', 's("Pixel").x < window.x43', 'you can run against it'], ['key', 'up arrow', 0.1], ['wait', 0.15], ['is', 's("Pixel").y > -60', 'jumps'], ['wait', 1.5], ['put', 'Pixel', 0, 60], ['set', 'hit', 1], ['wait', 0.2], ['is', 'v("hearts") === 2', 'a hit costs one heart'], ['set', 'hit', 1], ['wait', 0.6], ['is', 'v("hearts") === 2', 'blinking protects'], ['wait', 2.3], ...Array.from({ length: 8 }, () => [['put', 'Pixel', -46, 70], ['wait', 0.15]]).flat(), ['is', 'v("hail") === 1 && s("Hail 3").visible && s("Hail 3").y === 166', 'the hail waits at the top'], ...Array.from({ length: 7 }, () => [['put', 'Pixel', -46, 60], ['wait', 0.15]]).flat(), ['set', 'hearts', 2], ['put', 'Pixel', -46, 22], ['shot'], ['wait', 1.6], ['is', '!s("Hail 3").visible', 'the hail falls'], ['set', 'hearts', 1], ['wait', 1.3], ['set', 'hit', 1], ['wait', 1.4], ['is', 'v("part") === "end" && v("best") >= 9 && s("Medal").visible && s("Medal").costume === "empty"', 'the storm wins, no medal yet'], ['key', 'space', 0.1], ['wait', 0.3], ['is', 'v("part") === "play" && v("time") === 0 && v("hearts") === 3 && !s("Medal").visible', 'a new round'], ['set', 'time', 45], ['wait', 1.5], ['set', 'hearts', 0], ['wait', 1.4], ['is', 's("Medal").costume === "silver"', '45 seconds are silver'], ['flag'], ['wait', 0.3], ['is', 'v("time") === 0 && !s("Medal").visible && !s("Hail 1").visible && v("part") === "play"', 'the flag starts clean'], ['is', '(Math.random = window.rnd43, true)', 'end']]
   },
   tough: {
     title: 'Meteor Rush', story: 'Your rocket is lost in a stream of space rocks. Every second counts, and flying close to a rock without touching it earns extra points.', how: 'Arrow keys fly the rocket. +1 for each second, +5 for a near miss. Catch the star for a shield that takes one hit.',

@@ -60,7 +60,7 @@ export const EXTENSIONS = [
 ]
 export const chooseExtension = (vm) => new Promise((done) => {
   let out = null
-  const s = sheet('Add an extension', h('div.ext', {}, EXTENSIONS.map(([id, name, what, ic, c]) => { const has = vm.extensionManager.isExtensionLoaded(id); return h('button', { type: 'button', style: { '--c': c }, onclick: () => { out = id; s.close() } }, h('i', {}, icon(ic, 46)), h('b', {}, name, has && icon('check', 18)), h('span', {}, what)) })), 'wide')
+  const s = sheet('Add an extension', h('div.ext', {}, EXTENSIONS.map(([id, name, what, ic, c]) => { const has = vm.extensionManager.isExtensionLoaded(id); return h('button', { type: 'button', style: { '--c': c }, onclick: () => { out = id; s.close() } }, h('i', {}, icon(ic, 46)), h('b', {}, name, has && icon('check', 18)), h('span', {}, what)) })), 'mid')
   s.el.addEventListener('close', () => done(out))
 })
 

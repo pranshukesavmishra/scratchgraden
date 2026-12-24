@@ -39,6 +39,46 @@ else
   start sound [Oops]
   set [heat] to 0
 end` })
+// warm-up helpers
+const letter49 = (n, c, x) => ({ name: 'Letter ' + n, from: 'Glyph', costumes: [c], x, y: 66, size: 120, give: `
+when green flag clicked
+wait 0.1 seconds
+forever
+  wait until <(part) = [title]>
+  if <(polish) = [on]> then
+    go to x: ${x} y: 170
+    show
+    wait ${(n * 0.1).toFixed(1)} seconds
+    glide 0.3 secs to x: ${x} y: 56
+  end
+  go to x: ${x} y: 66
+  show
+  wait until <not <(part) = [title]>>
+  hide
+end` })
+const gem49 = (n, look, speed, start) => ({ name: 'Gem ' + n, from: 'Jewel', costumes: [look], x: start, y: 150 - n * 45, size: 90, give: `
+when green flag clicked
+hide
+wait 0.1 seconds
+forever
+  hide
+  wait until <(part) = [play]>
+  go to x: (pick random -200 to 200) y: 170
+  show
+  repeat until <(y position) < -160>
+    change y by -${speed}
+    if <touching [Basket] ?> then
+      change [gems] by 1
+      change [points] by 1
+      hide
+      set y to -175
+    end
+  end
+  if <(y position) > -170> then
+    change [missed] by 1
+  end
+end` })
+// end of warm-up helpers
 export default {
   id: 'L1S49', title: 'Capstone: endings and polish', concept: 'Polish: small effects that make a game feel alive',
   goals: ['I can add polish such as a pop, a flash and a bounce.', 'I can put effects back to normal afterwards.', 'I can finish a full game with a title, two endings and a clean restart.'],
@@ -63,90 +103,169 @@ export default {
   stretch: 'Add a shake: when a muffin burns, let the baker jump 5 steps left and 5 right a few times.',
   homework: 'Choose one of your old projects and add exactly three touches of polish. Ask someone which one they noticed.',
   easy: {
-    title: 'Polish the Catch', story: 'Baseball practice works, but it feels dull. Give every catch a snap, a flash and a bounce, and give the game a proper end.', how: 'Left and right arrows move the catcher. Catch 10 balls before 3 hit the ground.',
-    backdrops: ['Baseball 1', 'Party'], vars: { caught: 0, dropped: 0, old: 0, result: 'open' }, show: ['caught', 'dropped'],
-    sprites: [
-      { name: 'Ball', from: 'Baseball', x: 60, y: 90, size: 60, sounds: ['Snap', 'Low Boing'], code: `
+    title: 'Plain or Polished', story: 'This game works: gems fall, a basket catches them, the clock runs out. But it feels like cold soup. Build a switch that turns on the fun, and feel the difference with your own hands.', how: 'Click Play and move the basket with the mouse for 25 seconds. Click the switch to turn the polish on or off at any time.',
+    backdrops: ['Crystal Cave'], vars: { part: 'title', polish: 'off', time: 25, gems: 0, missed: 0, points: 0, combo: 0, best: 0 }, show: [{ name: 'time', x: 385, y: 6 }, { name: 'points', x: 385, y: 34 }, { name: 'polish', x: 6, y: 50 }, { name: 'best', x: 385, y: 62 }],
+    stage: { give: `
 when green flag clicked
-set [caught] to 0
-set [dropped] to 0
-show
-wait 0.1 seconds
-repeat until <not <(result) = [open]>>
-  go to x: (pick random -190 to 190) y: 165
-  repeat until <(y position) < -150>
-    change y by -6
-    turn right 12 degrees
-    if <touching [Catcher] ?> then
-      start sound [Snap]
-      change [caught] by 1
-      go to x: (pick random -190 to 190) y: 165
-    end
-    if <(caught) = 10> then
-      set [result] to [won]
-      set y to -160
-      change [dropped] by -1
-    end
-  end
-  change [dropped] by 1
-  if <(dropped) = 3> then
-    set [result] to [lost]
-  end
-end
-hide` },
-      { name: 'Catcher', from: 'Catcher', x: 0, y: -105, size: 80, costumes: ['catcher-a', 'catcher-b'], sounds: ['Cheer', 'Lose'], give: `when green flag clicked
-go to x: 0 y: -105
+set [part] to [title]
+set [polish] to [off]
+set [points] to 0
+set [combo] to 0
 forever
-  if <key [right arrow] pressed?> then
-    change x by 8
+  wait until <(part) = [play]>
+  set [gems] to 0
+  set [missed] to 0
+  set [points] to 0
+  set [time] to 25
+  repeat 25
+    wait 1 seconds
+    change [time] by -1
   end
-  if <key [left arrow] pressed?> then
-    change x by -8
-  end
+  set [part] to [end]
+end` },
+    sprites: [
+      ...[['G', -108], ['E', -76], ['M', -42], ['R', 12], ['A', 45], ['I', 72], ['N', 98]].map(([c, x], i) => letter49(i + 1, c, x)),
+      gem49(1, 'blue', 4, -150), gem49(2, 'pink', 5, 170), gem49(3, 'green', 6, -190),
+      { name: 'Basket', from: 'Aim', costumes: ['basket'], x: 0, y: -132, size: 95, sounds: ['Coin', 'Oops'], give: `
+when green flag clicked
+set size to 95 %
+forever
+  go to x: (mouse x) y: -132
 end`, code: `
 when green flag clicked
-clear graphic effects
-set size to 80 %
-switch costume to [catcher-a]
-wait 0.1 seconds
-set [old] to 0
+set [combo] to 0
 forever
-  wait until <(caught) > (old)>
-  set [old] to (caught)
-  switch costume to [catcher-b]
-  set [brightness] effect to 40
-  repeat 3
-    change size by 6
+  set [seen] to (gems)
+  wait until <(gems) > (seen)>
+  if <(polish) = [on]> then
+    if <(combo) < 9> then
+      change [combo] by 1
+    end
+    change [points] by (combo)
+    set [pitch] effect to ((combo) * 20)
+    start sound [Coin]
+    set size to 125 %
+    repeat 5
+      change size by -6
+    end
   end
-  repeat 3
-    change size by -6
-  end
-  set [brightness] effect to 0
-  switch costume to [catcher-a]
 end
 
 when green flag clicked
-switch backdrop to [Baseball 1]
-set [result] to [open]
-wait until <not <(result) = [open]>>
-if <(result) = [won]> then
-  switch backdrop to [Party]
-  start sound [Cheer]
-  say [Ten catches! What a game.] for 3 seconds
+forever
+  set [lost] to (missed)
+  wait until <(missed) > (lost)>
+  set [combo] to 0
+  if <(polish) = [on]> then
+    set [pitch] effect to -100
+    start sound [Oops]
+    set [brightness] effect to -40
+    wait 0.2 seconds
+    clear graphic effects
+  end
+end`, vars: { seen: 0, lost: 0 } },
+      { name: 'Flash', from: 'Spark', costumes: ['ring'], x: 0, y: -110, visible: false, vars: { seen: 0 }, code: `
+when green flag clicked
+hide
+forever
+  set [seen] to (gems)
+  wait until <(gems) > (seen)>
+  if <(polish) = [on]> then
+    go to [Basket]
+    change y by 22
+    set size to 80 %
+    set [ghost] effect to 0
+    show
+    repeat 8
+      change size by 35
+      change [ghost] effect by 12
+    end
+    hide
+  end
+end` },
+      { name: 'Combo', from: 'Glyph', costumes: ['1', '2', '3', '4', '5', '6', '7', '8', '9'], costume: '3', x: 60, y: -110, size: 90, visible: false, code: `
+when green flag clicked
+hide
+forever
+  wait until <(combo) > 1>
+  switch costume to (combo)
+  show
+  repeat until <not <(combo) = (costume number)>>
+    go to x: (([x position] of [Basket]) + 58) y: -108
+  end
+  hide
+end` },
+      { name: 'Medal', x: 0, y: 40, size: 30, visible: false, costumes: ['gold', 'silver', 'bronze'], sounds: ['Win'], code: `
+when green flag clicked
+hide
+wait 0.1 seconds
+forever
+  wait until <(part) = [end]>
+  set [combo] to 0
+  if <(points) > (best)> then
+    set [best] to (points)
+  end
+  if <(polish) = [on]> then
+    switch costume to [bronze]
+    if <(points) > 70> then
+      switch costume to [silver]
+    end
+    if <(points) > 150> then
+      switch costume to [gold]
+    end
+    start sound [Win]
+    set size to 30 %
+    show
+    repeat 20
+      change size by 16
+      turn right 18 degrees
+    end
+    say (join (join (gems) [ gems, ]) (join (points) [ points!]))
+  end
+  wait until <not <(part) = [end]>>
+  say []
+  hide
+end` },
+      { name: 'Switch', from: 'Lever', x: -192, y: 160, size: 100, sounds: ['Zip'], code: `
+when green flag clicked
+switch costume to [off]
+
+when this sprite clicked
+start sound [Zip]
+if <(polish) = [on]> then
+  set [polish] to [off]
+  switch costume to [off]
 else
-  start sound [Lose]
-  say (join [Good try. Catches: ] (caught)) for 3 seconds
+  set [polish] to [on]
+  switch costume to [on]
+end` },
+      { name: 'Play', from: 'Tag', costumes: ['play', 'restart'], x: 0, y: -30, size: 115, sounds: ['Pop'], give: `
+when green flag clicked
+switch costume to [play]
+go to x: 0 y: -30
+wait 0.1 seconds
+forever
+  show
+  wait until <(part) = [play]>
+  hide
+  wait until <(part) = [end]>
+  switch costume to [restart]
+  go to x: 0 y: -62
 end
-stop [all]` }
+
+when this sprite clicked
+start sound [Pop]
+set [part] to [play]` },
     ],
     steps: [
-      { title: 'The plain game', do: 'The catcher can already move. Make the ball fall again and again, and count catches and drops.' },
-      { title: 'Snap', do: 'Play a sound at the exact moment of the catch, before the ball jumps away.' },
-      { title: 'Flash and bounce', do: 'In a new script on the catcher, wait until caught is more than old. Then flash, grow and shrink back.', code: 'wait until <(caught) > (old)>\nset [old] to (caught)' },
-      { title: 'Two endings', do: 'Ten catches set result to won, three drops set it to lost. A third script waits for the result and shows it.' },
-      { title: 'Tidy up', do: 'On the flag, clear the effects, set the size back and switch to the first backdrop.', code: 'clear graphic effects\nset size to 80 %' }
+      { title: 'Play it plain', do: 'Play one round before you build. Everything works, and nothing answers you. Write down three moments that need a sound or a movement.' },
+      { title: 'The switch', do: 'A click changes the variable polish from off to on and back. All your effects will ask this variable first, so you can compare at any time.', code: 'if <(polish) = [on]> then\n  set [polish] to [off]\nelse\n  set [polish] to [on]\nend' },
+      { title: 'Feel the catch', do: 'The basket remembers how many gems it has seen. When gems is larger, it plays a sound and squashes. The combo makes the sound higher and the points bigger.', code: 'set [seen] to (gems)\nwait until <(gems) > (seen)>\nset [pitch] effect to ((combo) * 20)' },
+      { title: 'Feel the miss', do: 'When missed grows, the combo falls back to 0. With polish on, the basket turns dark for a moment and you hear a low sound.' },
+      { title: 'Flash and combo', do: 'The ring jumps to the basket, grows and fades. The number shows the combo next to the basket, but only when it is larger than 1.', code: 'repeat 8\n  change size by 35\n  change [ghost] effect by 12\nend' },
+      { title: 'A real ending', do: 'When part is end, a medal spins in and tells the gems and points. The points choose gold, silver or bronze. Keep the best score.' }
     ],
-    play: [['is', 'v("caught") === 0 && v("result") === "open"', 'starts'], ['key', 'right arrow', 0.3], ['is', 's("Catcher").x > 40', 'moves'], ['put', 'Catcher', -60, -105], ['put', 'Ball', -60, -30], ['wait', 0.2], ['is', 'v("caught") === 1', 'one catch counts once'], ['shot'], ['wait', 0.6], ['is', 'Math.round(s("Catcher").size) === 80 && s("Catcher").costume === "catcher-a"', 'back to normal after the bounce'], ['put', 'Catcher', 200, -105], ['set', 'dropped', 2], ['put', 'Ball', -150, -145], ['wait', 0.2], ['is', 'v("dropped") === 3 && v("result") === "lost"', 'three drops lose'], ['wait', 4], ['is', '!running()', 'stops'], ['flag'], ['is', 'v("caught") === 0 && v("dropped") === 0 && v("result") === "open"', 'plays again'], ['set', 'caught', 9], ['put', 'Catcher', 0, -105], ['put', 'Ball', 0, -30], ['wait', 0.4], ['is', 'v("result") === "won" && backdrop() === "Party" && v("dropped") === 0', 'ten catches win']]
+    play: [['is', '(window.rnd49 ??= Math.random, Math.random = () => 0.5, v("part") === "title" && v("polish") === "off")', 'title first, plain'], ['mouse', 0, 0], ['click', 'Play'], ['wait', 4], ['is', 'v("gems") > 2 && v("points") === v("gems") && played().every((x) => x === "Pop")', 'the plain game counts and stays silent'], ['click', 'Switch'], ['wait', 4], ['is', 'v("polish") === "on" && v("combo") > 1 && v("points") > v("gems") && played().includes("Coin") && s("Combo").visible', 'polish adds sound and combo'], ['wait', 4], ['mouse', -20, 0], ['wait', 0.4], ['shot'], ['is', '(Math.random = () => 0.95, true)', 'the next gems fall far away'], ['wait', 5], ['is', 'v("missed") > 0 && v("combo") === 0', 'a miss breaks the combo'], ['wait', 10.5], ['is', 'v("part") === "end" && s("Medal").visible && s("Medal").saying.includes("gems")', 'the polished end shows a medal'], ['is', 'v("best") === v("points") && !s("Gem 1").visible', 'the best score is kept'], ['click', 'Switch'], ['click', 'Play'], ['wait', 1], ['is', 'v("points") === 0 && v("polish") === "off" && !s("Medal").visible', 'a new plain round starts clean'], ['flag'], ['wait', 0.3], ['is', 'v("part") === "title" && s("Play").visible && v("best") > 0 && !s("Gem 1").visible', 'back to the title from the middle of a round'], ['is', '(Math.random = window.rnd49, true)', 'end']]
   },
   tough: {
     title: 'Midnight Bakery', story: 'The village wakes up in a few hours and the shelves are empty. Three trays bake at three speeds. Take each muffin out when it is golden and puffed up.', how: 'Press space to open. Click a muffin when it is big and golden. Too early starts it again; burnt costs a heart. Three rounds: 3, 4 and 5 muffins.',

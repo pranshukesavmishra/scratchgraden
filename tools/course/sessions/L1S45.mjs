@@ -1,3 +1,34 @@
+// warm-up helpers
+const mode45 = (n, look, x, speed, width) => ({ name: look[0].toUpperCase() + look.slice(1), from: 'Tag', costumes: [look], x, y: 156, size: 92, sounds: ['Pop'], give: `
+when green flag clicked
+wait 0.1 seconds
+forever
+  if <(part) = [menu]> then
+    set [ghost] effect to 0
+  else
+    set [ghost] effect to 65
+  end
+end`, code: `
+when this sprite clicked
+if <(part) = [menu]> then
+  start sound [Pop]
+  set [mode] to ${n}
+  set [speed] to ${speed}
+  set [width] to ${width}
+  set [part] to [play]
+end` })
+const star45 = (n, x) => ({ name: 'Star ' + n, from: 'Medal', costumes: ['empty', 'gold'], x, y: 122, size: 72, sounds: ['Win'], code: `
+when green flag clicked
+switch costume to [empty]
+wait 0.1 seconds
+wait until <(fair) = ${n}>
+switch costume to [gold]
+start sound [Win]
+change [stars] by 1
+repeat 12
+  turn right 30 degrees
+end` })
+// end of warm-up helpers
 export default {
   id: 'L1S45', title: 'Balancing your game', concept: 'Tuning numbers until a game feels fair',
   goals: ['I can keep the important numbers of a game in variables.', 'I can offer an easy, a normal and a hard mode.', 'I can work out if both sides have a fair chance.'],
@@ -22,66 +53,133 @@ export default {
   stretch: 'Make the game balance itself: after three catches in a row the speed goes up, after a miss it goes down.',
   homework: 'Pick a board game you own. Change one rule, play it twice, and write down whether it got fairer.',
   easy: {
-    title: 'Adjustable Catcher', story: 'It is raining strawberries on the farm. Choose how fast they fall. Brave farmers earn more for each berry.', how: 'Arrow keys move the bowl. Keys 1, 2 and 3 set the speed. Three misses end the game.',
-    backdrops: ['Farm'], vars: { speed: -5, points: 2, score: 0, misses: 0 }, show: ['score', 'misses', 'speed'],
-    stage: { code: `
+    title: 'The Fair Kitchen', story: 'Your fruit game has three modes. But is Easy really easy, and can anybody win on Hard? A lamp on the wall tests your numbers. Green means fair. Tune the game until all three modes are green.', how: 'Click Easy, Medium or Hard. 12 fruits fall in a test. Left and right arrows run. Red lamp: too hard. Yellow lamp: too easy.',
+    backdrops: ['Chef Kitchen'], vars: { part: 'menu', mode: 1, speed: 4, width: 130, caught: 0, missed: 0, low: 9, high: 12, fair: 0, stars: 0 }, show: [{ name: 'caught', x: 385, y: 6 }, { name: 'missed', x: 385, y: 34 }],
+    stage: { give: `
 when green flag clicked
-set [speed] to -5
-set [points] to 2
-
-when [1] key pressed
-set [speed] to -3
-set [points] to 1
-
-when [2] key pressed
-set [speed] to -5
-set [points] to 2
-
-when [3] key pressed
-set [speed] to -9
-set [points] to 4` },
+set [part] to [menu]
+set [caught] to 0
+set [missed] to 0
+set [fair] to 0
+set [stars] to 0` },
     sprites: [
-      { name: 'Berry', from: 'Strawberry', x: 60, y: 60, size: 60, costumes: ['strawberry-a'], sounds: ['Collect', 'Oops'], code: `
+      { name: 'Pixel', x: 0, y: -122, size: 92, costumes: ['pixel-idle', 'pixel-run1', 'pixel-run2', 'pixel-run3', 'pixel-run4', 'pixel-cheer'], rot: 'left-right', sounds: ['Triumph'], give: `
 when green flag clicked
-set [score] to 0
-set [misses] to 0
-show
-repeat until <(misses) = 3>
-  go to x: (pick random -200 to 200) y: 160
-  repeat until <(y position) < -150>
-    change y by (speed)
-    if <touching [Bowl] ?> then
-      start sound [Collect]
-      change [score] by (points)
-      go to x: (pick random -200 to 200) y: 160
+go to x: 0 y: -122
+forever
+  switch costume to [pixel-idle]
+  repeat until <not <key [left arrow] pressed?>>
+    point in direction -90
+    change x by -7
+    next costume
+    if <(costume number) = 6> then
+      switch costume to [pixel-run1]
     end
   end
-  change [misses] by 1
-  start sound [Oops]
+  repeat until <not <key [right arrow] pressed?>>
+    point in direction 90
+    change x by 7
+    next costume
+    if <(costume number) = 6> then
+      switch costume to [pixel-run1]
+    end
+  end
 end
-hide` },
-      { name: 'Bowl', from: 'Bowl', x: 0, y: -125, size: 170, code: `
+
 when green flag clicked
-go to x: 0 y: -125
-say [] for 0.1 seconds
-repeat until <(misses) = 3>
-  if <key [right arrow] pressed?> then
-    change x by 9
+say []
+wait 0.1 seconds
+wait until <(stars) = 3>
+start sound [Triumph]
+say [All three modes are fair!]` },
+      { name: 'Fruit', from: 'Slice Fruit', costumes: ['melon', 'orange', 'plum', 'lime'], x: -60, y: 60, size: 62, sounds: ['Collect', 'Low Boing'], code: `
+when green flag clicked
+hide
+wait 0.1 seconds
+forever
+  wait until <(part) = [play]>
+  set [caught] to 0
+  set [missed] to 0
+  repeat 12
+    switch costume to (pick random 1 to 4)
+    go to x: (pick random -200 to 160) y: 120
+    show
+    repeat until <(y position) < -145>
+      change y by (0 - (speed))
+      turn right 6 degrees
+      if <touching [Basket] ?> then
+        change [caught] by 1
+        start sound [Collect]
+        set y to -170
+      end
+    end
+    hide
+    if <(y position) > -169> then
+      change [missed] by 1
+      start sound [Low Boing]
+    end
   end
-  if <key [left arrow] pressed?> then
-    change x by -9
+  set [part] to [result]
+end` },
+      { name: 'Basket', from: 'Aim', costumes: ['basket'], x: 0, y: -62, size: 100, rot: "don't rotate", give: `
+when green flag clicked
+forever
+  go to x: ([x position] of [Pixel]) y: -62
+  set size to (width) %
+end` },
+      { name: 'Catch Meter', from: 'Meter', costume: 'm0', x: 112, y: 156, size: 100, give: `
+when green flag clicked
+forever
+  switch costume to ((round (((caught) * 20) / 12)) + 1)
+end` },
+      mode45(1, 'easy', -190, 4, 130), mode45(2, 'medium', -95, 8, 100), mode45(3, 'hard', 0, 13, 75),
+      star45(1, -190), star45(2, -95), star45(3, 0),
+      { name: 'Lamp', from: 'Signal Light', costumes: ['off', 'red', 'yellow', 'green'], x: 205, y: 62, size: 100, sounds: ['Computer Beep'], code: `
+when green flag clicked
+switch costume to [off]
+say []
+wait 0.1 seconds
+forever
+  wait until <(part) = [result]>
+  start sound [Computer Beep]
+  if <(mode) = 1> then
+    set [low] to 9
+    set [high] to 12
   end
-end
-say (join [Done! Score: ] (score))` }
+  if <(mode) = 2> then
+    set [low] to 6
+    set [high] to 10
+  end
+  if <(mode) = 3> then
+    set [low] to 3
+    set [high] to 7
+  end
+  if <(caught) < (low)> then
+    switch costume to [red]
+    say (join (caught) [ of 12: too hard!]) for 3 seconds
+  else
+    if <(caught) > (high)> then
+      switch costume to [yellow]
+      say (join (caught) [ of 12: too easy!]) for 3 seconds
+    else
+      switch costume to [green]
+      set [fair] to (mode)
+      say (join (caught) [ of 12: fair!]) for 3 seconds
+    end
+  end
+  switch costume to [off]
+  set [part] to [menu]
+end` }
     ],
     steps: [
-      { title: 'A fall with a variable', do: 'The berry falls with change y by speed, not with a number.', code: 'change y by (speed)' },
-      { title: 'Catch', do: 'If the berry touches the bowl, change score by points and send the berry back to the top.' },
-      { title: 'Miss', do: 'If the inner loop ends, the berry reached the ground. Add a miss. Three misses end the game.' },
-      { title: 'Three modes', do: 'On the stage, let the keys 1, 2 and 3 set speed and points together.', code: 'when [3] key pressed\nset [speed] to -9\nset [points] to 4' },
-      { title: 'Tune it', do: 'Play each mode for one minute. Which one gives the most points? Change the numbers until all three feel worth playing.' }
+      { title: 'Three modes, two numbers', do: 'Each button sets mode, speed and width, then part becomes play. Start with your own guess for the numbers. You will tune them later.', code: 'set [speed] to 8\nset [width] to 100\nset [part] to [play]' },
+      { title: 'Twelve fruits', do: 'A fruit starts at a random place and falls with speed. In the basket it counts as caught and jumps to y -170. A fruit that stops higher was missed.', code: 'change y by (0 - (speed))' },
+      { title: 'What is fair?', do: 'The lamp needs a range for each mode. Easy: 9 to 12 caught. Medium: 6 to 10. Hard: 3 to 7. Put the two ends into low and high.' },
+      { title: 'The fairness lamp', do: 'Fewer than low is too hard, more than high is too easy, all the rest is fair. Say the result and light the lamp.', code: 'if <(caught) < (low)> then\n  switch costume to [red]\nelse\n  say [Now ask about high.]\nend' },
+      { title: 'Stars for fair modes', do: 'A green lamp puts the number of the mode into fair. The star with this number turns gold.' },
+      { title: 'Tune it', do: 'Test each mode, also with a friend. Red lamp: slower fruit or a wider basket. Yellow lamp: the other way round. Change only one number at a time.' }
     ],
-    play: [['is', 'v("score") === 0 && v("speed") === -5', 'starts in normal mode'], ['key', 'right arrow', 0.4], ['is', 's("Bowl").x > 50', 'bowl moves'], ['put', 'Berry', 20, 40], ['put', 'Bowl', 40, -125], ['shot'], ['put', 'Bowl', 0, -125], ['key', '3'], ['is', 'v("speed") === -9 && v("points") === 4', 'hard mode'], ['put', 'Berry', 0, -115], ['wait', 0.1], ['is', 'v("score") === 4', 'one catch pays 4 once'], ['key', '1'], ['is', 'v("speed") === -3 && v("points") === 1', 'easy mode'], ['set', 'misses', 2], ['put', 'Bowl', -200, -125], ['put', 'Berry', 200, -148], ['wait', 0.3], ['is', 'v("misses") === 3 && s("Bowl").saying.includes("Done") && !s("Berry").visible', 'three misses end it'], ['flag'], ['is', 'v("misses") === 0 && v("score") === 0 && s("Berry").visible && v("speed") === -5', 'plays again']]
+    play: [['is', '(window.rnd45 ??= Math.random, Math.random = () => 0.5, v("part") === "menu" && s("Lamp").costume === "off")', 'starts in the menu'], ['click', 'Easy'], ['wait', 0.5], ['is', 'v("part") === "play" && v("speed") === 4 && s("Fruit").visible && s("Basket").size === 130', 'easy: slow fruit and a wide basket'], ['key', 'left arrow', 0.1], ['wait', 1.2], ['shot'], ['wait', 13.6], ['is', 'v("part") === "result" && v("caught") === 12 && v("missed") === 0 && s("Lamp").costume === "green"', '12 of 12 is fair for easy'], ['wait', 3.2], ['is', 's("Star 1").costume === "gold" && v("stars") === 1 && v("part") === "menu"', 'the first star is gold'], ['click', 'Hard'], ['wait', 6.4], ['is', 's("Lamp").costume === "yellow" && s("Star 3").costume === "empty"', '12 of 12 on hard is too easy'], ['wait', 3], ['key', 'left arrow', 0.8], ['click', 'Medium'], ['wait', 15], ['is', 'v("caught") === 0 && v("missed") === 12 && s("Lamp").costume === "red"', 'nothing caught is too hard'], ['wait', 3.2], ['set', 'fair', 2], ['wait', 0.6], ['set', 'fair', 3], ['wait', 0.6], ['is', 's("Pixel").saying.includes("fair")', 'three stars finish the job'], ['click', 'Easy'], ['wait', 1], ['flag'], ['wait', 0.4], ['is', 'v("part") === "menu" && v("stars") === 0 && !s("Fruit").visible && s("Star 1").costume === "empty" && s("Pixel").saying === ""', 'the flag starts over, also in the middle of a test'], ['is', '(Math.random = window.rnd45, true)', 'end']]
   },
   tough: {
     title: 'Beat the Boss', story: 'Big Octo has stolen the reef disco. Challenge it to a bubble duel. Can you find the mode where you win about half of the time?', how: 'Press 1, 2 or 3 to choose a mode. Up and down swim, space blows a bubble. Dodge the ink.',

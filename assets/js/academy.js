@@ -26,16 +26,17 @@
           h("div", { class: "sess-meta" }, [
             h("span", { class: "strand-dot", style: "background:" + s.strandColor }),
             h("span", { class: "sess-concept" }, [s.concept]),
-            c ? h("span", { class: "sess-content" }, ["🎮 " + c.title + (s.tough ? " · " + s.tough.title : "")]) : h("span", { class: "sess-content build" }, ["🛠 Build session"])
+            c ? h("span", { class: "sess-content" }, ["🎮 " + c.title + (s.tough ? " · " + s.tough.title : "") + (s.boss ? " · " + s.boss.title : "")]) : h("span", { class: "sess-content build" }, ["🛠 Build session"])
           ])
         ])
       ]),
       h("div", { class: "sess-side" }, [
-        h("div", { class: "sess-stages", title: "Learn · Recall Test · Easy build · Tough build" }, [
+        h("div", { class: "sess-stages", title: "Learn · Recall Test · Warm-up · Build · Boss build" }, [
           h("span", { class: "sdot" + (stg.learn ? " on" : ""), title: "Learn" }, ["📖"]),
           h("span", { class: "sdot" + (stg.quiz ? " on" : ""), title: "Recall Test" }, ["🧠"]),
-          h("span", { class: "sdot" + (stg.apply ? " on" : ""), title: "Easy build" }, ["🛠"]),
-          s.tough ? h("span", { class: "sdot" + (stg.tough ? " on" : ""), title: "Tough build" }, ["🏆"]) : null
+          h("span", { class: "sdot" + (stg.apply ? " on" : ""), title: "Warm-up" }, ["🛠"]),
+          s.tough ? h("span", { class: "sdot" + (stg.tough ? " on" : ""), title: "Build" }, ["🎮"]) : null,
+          s.boss ? h("span", { class: "sdot" + (stg.boss ? " on" : ""), title: "Boss build" }, ["🏆"]) : null
         ]),
         h("a", { class: "sess-plan", href: "lesson.html?s=" + s.id, title: "Tutor lesson plan" }, ["👩‍🏫 Plan"])
       ])
@@ -50,7 +51,7 @@
       if (filter.show === "done" && statusOf(id) !== "done") return false;
       if (filter.show === "todo" && statusOf(id) === "done") return false;
       if (filter.q) {
-        var hay = (s.title + " " + s.concept + " " + (s.content ? s.content.title : "") + " " + (s.tough ? s.tough.title : "")).toLowerCase();
+        var hay = (s.title + " " + s.concept + " " + (s.content ? s.content.title : "") + " " + (s.tough ? s.tough.title : "") + " " + (s.boss ? s.boss.title : "")).toLowerCase();
         if (hay.indexOf(filter.q) < 0) return false;
       }
       return true;

@@ -176,7 +176,10 @@
     markTough: function (sessionId, studentId) {
       return this.step(sessionId, { tough: true, applied: true }, studentId);
     },
-    /* one more step done: Learn + Recall Test + easy build completes the session (and never undoes it) */
+    markBoss: function (sessionId, studentId) {
+      return this.step(sessionId, { boss: true, applied: true }, studentId);
+    },
+    /* one more step done: Learn + Recall Test + one build completes the session (and never undoes it) */
     step: function (sessionId, rec, studentId) {
       var r = this.saveSession(sessionId, rec, studentId);
       if (!r) return r;
@@ -203,6 +206,7 @@
         quiz: !!(r.quiz && r.quiz.passed),
         apply: !!r.applied,
         tough: !!r.tough,
+        boss: !!r.boss,
         quizBest: r.quiz ? r.quiz.best : null,
         quizTotal: r.quiz ? r.quiz.total : null,
         attempts: r.quiz ? r.quiz.attempts : 0,
@@ -212,8 +216,8 @@
     /* percent through the 3-stage journey for one session */
     journeyPct: function (sessionId, studentId) {
       var s = this.stages(sessionId, studentId), n = 0;
-      if (s.learn) n++; if (s.quiz) n++; if (s.apply) n++; if (s.tough) n++;
-      return Math.round((n / 4) * 100);
+      if (s.learn) n++; if (s.quiz) n++; if (s.apply) n++; if (s.tough) n++; if (s.boss) n++;
+      return Math.round((n / 5) * 100);
     },
 
     /* ---------- derived stats ---------- */

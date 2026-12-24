@@ -72,3 +72,12 @@
 
 .bw { padding: 0 0 22px; overflow: hidden; } .bw-pic .cov { display: block; width: 100%; aspect-ratio: 16 / 9; background-repeat: no-repeat; } .bw > *:not(.bw-pic) { margin-inline: 24px; } .bw .type-pill { margin: 18px 0 4px; } .bw h1 { margin-block: 0 8px; } .bw-how { font-weight: 600; font-size: 15px; margin-block: 0 4px; }
 .won { max-width: 420px; text-align: center; } .won-i .gi { width: 84px; height: 84px; color: #F59E0B; } .won h2 { margin: 6px 0 0; font-size: 26px; }
+
+/* the cover of a build: picture beside the text on wide screens */
+.bw-pic .cov { aspect-ratio: 4 / 3 !important; } .bw .cover-story { margin-inline: auto; text-align: center; } .bw > *:not(.bw-pic) { margin-inline: 26px; }
+.bw-goals { list-style: none; padding: 0; margin: 14px 0 4px; display: grid; gap: 7px; text-align: left; } .bw-goals li { display: flex; gap: 9px; align-items: flex-start; font-size: 14.5px; font-weight: 600; line-height: 1.4; } .bw-goals .gi { flex: none; width: 21px; height: 21px; } .bw-goals .bronze .gi { color: #B8692E; } .bw-goals .silver .gi { color: #7C8AA5; } .bw-goals .gold .gi { color: #E09B00; }
+@media (min-width: 900px) {
+  .cover-card.bw { max-width: 1060px; width: min(1060px, 94vw); display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); align-content: center; align-items: start; padding: 0; text-align: left; } .bw .bw-pic { grid-row: 1 / 20; height: 100%; } .bw-pic .cov { height: 100%; min-height: 100%; aspect-ratio: auto !important; border-radius: 0; } .bw > *:not(.bw-pic) { margin-inline: 30px; } .bw .type-pill { margin-top: 28px; } .bw .cover-story { text-align: left; margin-inline: 30px; } .bw .cover-actions { justify-content: flex-start; } .bw .cover-note { margin-bottom: 26px; }
+  .bw .bw-pic { display: grid; align-items: center; background: #1B0F38; } .bw-pic .cov { height: auto; min-height: 0; aspect-ratio: 4 / 3 !important; }
+}
+@media (min-width: 900px) { .bw .bw-pic { background: none; align-items: start; padding: 26px 0 26px 26px; height: auto; } .bw-pic .cov { border-radius: 16px; } }

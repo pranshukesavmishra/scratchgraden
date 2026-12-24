@@ -61,10 +61,10 @@
     stage.innerHTML=frame((solved?"solved/":"edit/")+b,"editor"); return;
   }
 
-  /* a session's own build: exercise.html?ex=L1S3E (easy) or L1S3T (tough) */
+  /* a session's own build: exercise.html?ex=L1S3E (warm-up), L1S3T (build) or L1S3B (Boss build) */
   var B=(window.GN_BUILDS||{})[id];
   if(B){
-    var S=GN_PLATFORM.sessions[B.s],easy=B.kind==="easy",c=easy?S.content:S.tough,U=window.GNUI;
+    var S=GN_PLATFORM.sessions[B.s],easy=B.kind==="easy",boss=B.kind==="boss",c=easy?S.content:boss?S.boss:S.tough,name=easy?"Warm-up":boss?"Boss build":"Build",up=easy?S.tough:boss?null:S.boss,U=window.GNUI;
     if(!GN.isTutor()&&S.level!==GN.level()){document.body.innerHTML=U.lockedHTML(S.level,GN.level());return;}
     if(GN.ensureLearner&&!GN.isTutor())GN.ensureLearner();
     document.getElementById("projName").textContent=B.title; document.title=B.title+" · Scratch Academy by GradeNext";
@@ -76,8 +76,9 @@
     want.onclick=function(){var f=document.getElementById("desiredFrame"); if(!f.getAttribute("src"))f.src="studio.html#play/done/"+id; open("desiredOverlay");};
     modals();
     stage.innerHTML='<div class="cover"><div class="cover-card bw"><div class="bw-pic" id="bwPic"></div>'+
-      '<div class="type-pill">'+(easy?"Easy build":"Tough build")+" · Session "+S.n+'</div><h1>'+esc(B.title)+'</h1><p class="cover-story">'+esc(B.story)+'</p>'+
+      '<div class="type-pill">'+name+" · Session "+S.n+'</div><h1>'+esc(B.title)+'</h1><p class="cover-story">'+esc(B.story)+'</p>'+
       '<p class="bw-how">🎮 '+esc(B.how)+'</p>'+
+      (B.goals?'<ul class="bw-goals">'+B.goals.map(function(g){return '<li class="'+g.medal+'">🏅 <span>'+esc(g.text)+'</span></li>';}).join("")+'</ul>':"")+
       '<div class="cover-actions"><button class="cbtn primary" id="coverBuild">✏️ Start building</button><button class="cbtn ghost" id="coverDesired">🎯 See it finished</button>'+
       (GN.isTutor()?'<a class="cbtn ghost" href="exercise.html?build='+id+'&show=done">🔍 Finished code</a>':"")+'</div>'+
       '<p class="cover-note">The sprites and backdrop are ready. Your work saves by itself on this device.</p></div></div>';
@@ -85,10 +86,10 @@
     document.getElementById("coverBuild").onclick=go; document.getElementById("coverDesired").onclick=want.onclick;
     window.addEventListener("message",function(e){
       if(!e.data||e.data.gn!=="finished"||e.data.id!==id||e.source!==stage.querySelector("iframe").contentWindow)return;
-      if(easy)GN.markApplied(B.s); else GN.markTough(B.s);
+      if(easy)GN.markApplied(B.s); else if(boss)GN.markBoss(B.s); else GN.markTough(B.s);
       var next=GN_PLATFORM.order[GN_PLATFORM.order.indexOf(B.s)+1],n=next&&GN_PLATFORM.sessions[next],ok=n&&(GN.isTutor()||n.level===S.level);
-      var ov=document.createElement("div"); ov.className="overlay open"; ov.innerHTML='<div class="modal won"><div class="modal-body"><div class="won-i">🏆</div><h2>'+(easy?"Easy build done":"Tough build done")+'</h2>'+
-        '<div class="cover-actions">'+(easy?'<a class="cbtn primary" href="'+S.tough.href+'">Try the tough build</a>':ok?'<a class="cbtn primary" href="learn.html?s='+next+'">Next session</a>':'<a class="cbtn primary" href="index.html">Home</a>')+'<button class="cbtn ghost">Keep building</button></div></div></div>';
+      var ov=document.createElement("div"); ov.className="overlay open"; ov.innerHTML='<div class="modal won"><div class="modal-body"><div class="won-i">🏆</div><h2>'+name+' done</h2>'+
+        '<div class="cover-actions">'+(up?'<a class="cbtn primary" href="'+up.href+'">'+(easy?"Next: the build":"Take on the Boss build")+'</a>':ok?'<a class="cbtn primary" href="learn.html?s='+next+'">Next session</a>':'<a class="cbtn primary" href="index.html">Home</a>')+'<button class="cbtn ghost">Keep building</button></div></div></div>';
       ov.querySelector("button").onclick=function(){ov.remove();}; document.body.appendChild(ov);
     });
     return;

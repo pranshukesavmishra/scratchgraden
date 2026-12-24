@@ -176,15 +176,16 @@
     ]);
   }
 
-  /* Learn, Recall Test, Easy build, Tough build */
+  /* Learn, Recall Test, Warm-up, Build, Boss build */
   function journey(S, active, extra) {
     var st = GN.stages(S.id);
     var steps = [
       { key: "learn", label: "Learn", icon: "📖", href: "learn.html?s=" + S.id, done: st.learn },
       { key: "quiz", label: "Recall Test", icon: "🧠", href: "quiz.html?s=" + S.id, done: st.quiz }
     ];
-    if (S.content) steps.push({ key: "apply", label: S.tough ? "Easy build" : "Build it", icon: "🛠", href: S.content.href, done: st.apply });
-    if (S.tough) steps.push({ key: "tough", label: "Tough build", icon: "🏆", href: S.tough.href, done: st.tough });
+    if (S.content) steps.push({ key: "apply", label: S.tough ? "Warm-up" : "Build it", icon: "🛠", href: S.content.href, done: st.apply });
+    if (S.tough) steps.push({ key: "tough", label: "Build", icon: "🎮", href: S.tough.href, done: st.tough });
+    if (S.boss) steps.push({ key: "boss", label: "Boss build", icon: "🏆", href: S.boss.href, done: st.boss });
     return h("div", { class: "journey no-print j" + steps.length }, steps.map(function (s, i) {
       return h("a", { class: "jstep" + (s.key === active ? " on" : "") + (s.done ? " done" : ""), href: s.href }, [
         h("span", { class: "jn" }, [s.done ? "✓" : String(i + 1)]),
@@ -195,7 +196,7 @@
   }
   /* the picture of a build, cut from its sheet */
   function cover(c, cls) {
-    var m = c && /^(L\d)S\d+([ET])$/.exec(c.ref || "");
+    var m = c && /^(L\d)S\d+([ETB])$/.exec(c.ref || "");
     if (!m) return null;
     var k = m[1] + m[2], rows = (w.GN_PLATFORM.coverRows || {})[k] || 1, x = c.cover % 10, y = Math.floor(c.cover / 10);
     return h("span", { class: "cov " + (cls || ""), role: "img", "aria-label": c.title, style: "background-image:url(assets/library/covers-" + k + ".webp);background-size:1000% " + rows * 100 + "%;background-position:" + x / 9 * 100 + "% " + (rows > 1 ? y / (rows - 1) * 100 : 0) + "%" });
@@ -343,7 +344,7 @@
     });
     if (P) P.order.forEach(function (sid) {
       var s = P.sessions[sid]; if (!tutor && s.level !== LV) return;
-      [s.content, s.tough].forEach(function (c) { if (c && c.story) items.push({ t: "Build", label: c.title, sub: "L" + s.level + " S" + s.n + " · " + c.difficulty, href: c.href }); });
+      [s.content, s.tough, s.boss].forEach(function (c) { if (c && c.story) items.push({ t: "Build", label: c.title, sub: "L" + s.level + " S" + s.n + " · " + c.difficulty, href: c.href }); });
     });
     if (R && R.projects) {
       var projLv = (P && P.projectLevels) || {};

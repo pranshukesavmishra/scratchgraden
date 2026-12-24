@@ -107,9 +107,9 @@
   }
 
   /* a build to look forward to: its picture, its story, its door */
-  function buildCard(c, name) {
+  function buildCard(c, name, cls) {
     if (!c) return null;
-    return h("a", { class: "bt-card", href: c.href }, [
+    return h("a", { class: "bt-card " + (cls || ""), href: c.href }, [
       U.cover(c),
       h("span", { class: "bt-k" }, [name]),
       h("b", {}, [c.title]),
@@ -193,7 +193,7 @@
 
     if (S.content) side.appendChild(h("section", { class: "lp-card" }, [
       h("h3", { class: "lp-h" }, [h("span", { class: "lp-ico" }, ["🛠"]), "What you'll build"]),
-      h("div", { class: "bt-row" }, [buildCard(S.content, S.tough ? "Easy build" : ""), buildCard(S.tough, "Tough build")])
+      h("div", { class: "bt-row" }, [buildCard(S.content, S.tough ? "Warm-up" : ""), buildCard(S.tough, "Build"), S.boss ? buildCard(S.boss, "Boss build", "boss") : null])
     ]));
     side.appendChild(h("section", { class: "lp-card lp-hw" }, [
       h("h3", { class: "lp-h" }, [h("span", { class: "lp-ico" }, ["🏠"]), "Homework"]),

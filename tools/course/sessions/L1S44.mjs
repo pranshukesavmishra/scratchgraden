@@ -22,6 +22,33 @@ else
   start sound [Oops]
   change [time] by -3
 end` })
+// warm-up helpers
+const gem44 = (n, look, x, y, dir) => ({ name: look[0].toUpperCase() + look.slice(1) + ' Gem', from: 'Jewel', costumes: [look], x, y, dir, size: 105, rot: "don't rotate", sounds: ['Collect', 'Oops'], code: `
+when green flag clicked
+go to x: ${x} y: ${y}
+point in direction ${dir}
+wait 0.1 seconds
+forever
+  move ${(1 + n * 0.3).toFixed(1)} steps
+  if on edge, bounce
+  if <touching [Chip] ?> then
+    if <(part) = [play]> then
+      if <(want) = ${n}> then
+        start sound [Collect]
+        change [points] by 1
+        set [want] to (after)
+        set [after] to (pick random 1 to 4)
+      else
+        start sound [Oops]
+        change [time] by -2
+      end
+      repeat until <(distance to [Chip]) > 130>
+        go to x: (pick random -210 to 210) y: (pick random -150 to 70)
+      end
+    end
+  end
+end` })
+// end of warm-up helpers
 export default {
   id: 'L1S44', title: 'Score, time and challenge', concept: 'A countdown that turns spare time into points',
   goals: ['I can build a countdown with a variable and wait 1 second.', 'I can take time away for a mistake.', 'I can turn the seconds that are left into points.'],
@@ -46,52 +73,135 @@ export default {
   stretch: 'Make a red alert: in the last 5 seconds the clock ticks and the car changes color.',
   homework: 'Time yourself packing your school bag on three days. Which rule would make it a fair game: points for time, or points for things packed?',
   easy: {
-    title: '20-second Star Grab', story: 'A fairy needs starlight for her lamp. She has 20 seconds, and every star jumps away when it is taken.', how: 'Move the mouse to fly the fairy. Reach 12 stars early and the spare seconds are added to your score.',
-    backdrops: ['Woods'], vars: { time: 20, stars: 0, score: 0 }, show: ['time', 'stars'],
-    sprites: [
-      { name: 'Star', from: 'Star', x: 110, y: 70, size: 90, code: `
+    title: 'Beat the Bell', story: 'The evening bell will ring in 30 seconds. Chip must bring the gems in exactly the order on the board. A wrong gem costs 2 seconds. A little clock gives you 4 seconds back, if you catch it in time.', how: 'Move the mouse, Chip flies after it. The large gem is wanted now, the small one comes next. Press space for a new round.',
+    backdrops: ['Soft Sunset'], vars: { part: 'play', time: 30, points: 0, want: 1, after: 2, best: 0 }, show: [{ name: 'points', x: 6, y: 6 }, { name: 'best', x: 6, y: 34 }],
+    stage: { sounds: ['Clock Ticking'], code: `
 when green flag clicked
-set [stars] to 0
-go to x: 110 y: 70
 forever
-  if <touching [Fairy] ?> then
-    start sound [collect]
-    change [stars] by 1
-    go to x: (pick random -200 to 200) y: (pick random -140 to 140)
+  set [points] to 0
+  set [time] to 30
+  set [want] to (pick random 1 to 4)
+  set [after] to (pick random 1 to 4)
+  set [part] to [play]
+  repeat until <(time) < 1>
+    wait 1 seconds
+    change [time] by -1
+    if <(time) < 6> then
+      start sound [Clock Ticking]
+    end
+  end
+  set [time] to 0
+  set [part] to [end]
+  if <(points) > (best)> then
+    set [best] to (points)
+  end
+  wait 1 seconds
+  wait until <key [space] pressed?>
+end` },
+    sprites: [
+      { name: 'Board', from: 'Text Card', costumes: ['wide'], x: -8, y: 146, size: 46 },
+      { name: 'Wanted', from: 'Jewel', costumes: ['pink', 'blue', 'green', 'gold'], x: -42, y: 147, size: 100, give: 'when green flag clicked\nforever\n  switch costume to (want)\nend' },
+      { name: 'Next', from: 'Jewel', costumes: ['pink', 'blue', 'green', 'gold'], costume: 'blue', x: 24, y: 146, size: 62, give: 'when green flag clicked\nset [ghost] effect to 25\nforever\n  switch costume to (after)\nend' },
+      { name: 'Time Bar', from: 'Meter', costume: 'm20', x: -186, y: 88, size: 92, give: `
+when green flag clicked
+forever
+  if <(time) > 29> then
+    switch costume to [m20]
+  else
+    switch costume to ((round (((time) * 20) / 30)) + 1)
   end
 end` },
-      { name: 'Fairy', from: 'Fairy', x: -100, y: -40, size: 38, costumes: ['fairy-a', 'fairy-b'], sounds: ['Triumph'], code: `
+      { name: 'Bell', x: 184, y: 128, size: 78, sounds: ['Ship Bell'], code: `
 when green flag clicked
-say []
+point in direction 90
+wait 0.1 seconds
 forever
-  go to [mouse-pointer]
+  if <(part) = [end]> then
+    repeat 3
+      start sound [Ship Bell]
+      glide 0.15 secs to x: 172 y: 128
+      glide 0.15 secs to x: 196 y: 128
+      wait 0.3 seconds
+    end
+    go to x: 184 y: 128
+    wait until <(part) = [play]>
+  end
+  if <(time) < 6> then
+    turn right 15 degrees
+    wait 0.12 seconds
+    turn left 15 degrees
+    wait 0.12 seconds
+  end
+end` },
+      gem44(1, 'pink', -150, 40, 90), gem44(2, 'blue', 120, -20, -90), gem44(3, 'green', -90, -80, -90), gem44(4, 'gold', 60, -140, 90),
+      { name: 'Clock', from: 'Beat', costumes: ['target'], x: 170, y: -100, size: 95, rot: "don't rotate", sounds: ['Fairydust'], code: `
+when green flag clicked
+hide
+wait 0.1 seconds
+forever
+  wait (pick random 4 to 7) seconds
+  if <(part) = [play]> then
+    go to x: (pick random -200 to 200) y: (pick random -150 to 60)
+    show
+    set [left] to 90
+    repeat until <(left) = 0>
+      change [left] by -1
+      if <touching [Chip] ?> then
+        start sound [Fairydust]
+        change [time] by 4
+        set [left] to 0
+      end
+    end
+    hide
+  end
+end`, vars: { left: 0 } },
+      { name: 'Clock Hand', from: 'Needle', costumes: ['long'], x: 170, y: -100, size: 17, give: `
+when green flag clicked
+hide
+forever
+  go to [Clock]
+  turn right 4 degrees
+  if <([left] of [Clock]) > 0> then
+    show
+  else
+    hide
+  end
+end` },
+      { name: 'Chip', x: -20, y: 10, size: 82, costumes: ['chip-a', 'chip-b'], rot: 'left-right', give: `
+when green flag clicked
+go to x: 0 y: 0
+forever
+  if <(distance to [mouse-pointer]) > 6> then
+    point towards [mouse-pointer]
+    move ((distance to [mouse-pointer]) / 7) steps
+  end
 end
 
 when green flag clicked
-set [time] to 20
-wait 0.1 seconds
-repeat until <(time) < 1>
-  wait 1 seconds
-  change [time] by -1
-  if <(stars) > 11> then
-    set [score] to ((stars) + (time))
-    set [time] to 0
-  else
-    set [score] to (stars)
-  end
+forever
+  next costume
+  wait 0.1 seconds
 end
-start sound [Triumph]
-say (join [Time! Score: ] (score)) for 3 seconds
-stop [all]` }
+
+when green flag clicked
+say []
+wait 0.1 seconds
+forever
+  wait until <(part) = [end]>
+  say (join (join (points) [ gems! Best: ]) (best))
+  wait until <(part) = [play]>
+  say []
+end` }
     ],
     steps: [
-      { title: 'Fly', do: 'The fairy follows the mouse pointer for ever.' },
-      { title: 'Grab', do: 'The star counts a touch and jumps to a new place at once.' },
-      { title: 'Countdown', do: 'In a second script on the fairy, set time to 20 and take 1 away after every second until time is less than 1.', code: 'repeat until <(time) < 1>\n  wait 1 seconds\n  change [time] by -1\nend' },
-      { title: 'Reward speed', do: 'If more than 11 stars are taken early, add the seconds that are left and set time to 0.', code: 'set [score] to ((stars) + (time))' },
-      { title: 'Time is up', do: 'Below the loop, say the score, wait so it can be read, and stop.' }
+      { title: 'Beat the clock', do: 'The stage sets time to 30 and takes 1 away every second. Below 6 it ticks. When time is under 1, part becomes end and the best score is kept.' },
+      { title: 'The right gem', do: 'The pink gem is number 1. When it touches Chip and want is 1, it gives a point. Then after moves up to want, and after gets a new random number.', code: 'set [want] to (after)\nset [after] to (pick random 1 to 4)' },
+      { title: 'The wrong gem', do: 'In the else part, a wrong gem takes 2 seconds. In both cases the gem must jump far away, or it would count again and again.', code: 'repeat until <(distance to [Chip]) > 130>\n  go to x: (pick random -210 to 210) y: (pick random -150 to 70)\nend' },
+      { title: 'Four gems, one script', do: 'Copy the script to the blue, green and gold gem. Change only the number of the gem and its speed.' },
+      { title: 'Bonus clock', do: 'Now and then a clock shows up for 90 short steps. If Chip touches it, time grows by 4 and the clock is gone at once.' },
+      { title: 'The bell', do: 'In the last seconds the bell shakes, at the end it rings three times. Play three rounds: do you take the far clock, or the next gem?' }
     ],
-    play: [['is', 'v("time") === 20 && v("stars") === 0', 'starts'], ['mouse', -100, -40], ['is', 's("Fairy").x === -100', 'fairy follows the mouse'], ['wait', 1], ['shot'], ['mouse', 110, 70], ['wait', 0.1], ['is', 'v("stars") >= 1', 'grabs'], ['wait', 2], ['is', 'v("time") <= 17 && v("time") >= 16', 'counts down'], ['set', 'stars', 12], ['set', 'time', 9], ['wait', 1.2], ['is', 'v("score") >= 20 && v("time") === 0 && s("Fairy").saying.includes("Score")', 'spare seconds are points'], ['wait', 3.5], ['is', '!running()', 'stops'], ['mouse', -200, 150], ['flag'], ['is', 'v("time") === 20 && v("stars") <= 1', 'plays again'], ['wait', 21.5], ['is', 's("Fairy").saying.includes("Time!") && v("time") === 0', 'ends at zero']]
+    play: [['is', '(window.rnd44 ??= Math.random, Math.random = () => 0.5, v("part") === "play" && v("points") === 0)', 'the round starts'], ['flag'], ['wait', 1], ['is', 'v("time") === 29 || v("time") === 28', 'the time runs'], ['mouse', -100, -130], ['wait', 1], ['set', 'want', 1], ['set', 'after', 3], ['put', 'Pink Gem', -100, -130], ['wait', 0.2], ['is', 'v("points") === 1 && v("want") === 3 && Math.hypot(s("Pink Gem").x + 100, s("Pink Gem").y + 130) > 100', 'the wanted gem gives one point and jumps away'], ['is', '(window.t44 = v("time"), true)', 'time now'], ['put', 'Blue Gem', -100, -130], ['wait', 0.15], ['is', 'v("points") === 1 && v("time") <= window.t44 - 2 && v("time") >= window.t44 - 3', 'a wrong gem costs 2 seconds'], ['mouse', 60, 30], ['wait', 1.3], ['shot'], ['mouse', -200, 60], ['wait', 1], ['is', '(window.t44 = 0, true)', ''], ['wait', 1.6], ['is', 's("Clock").visible', 'a bonus clock comes'], ['mouse', 0, -45], ['is', '(window.t44 = v("time"), true)', ''], ['wait', 1.2], ['is', 'v("time") > window.t44 && !s("Clock").visible', 'the clock gives time back'], ['set', 'time', 2], ['wait', 3.2], ['is', 'v("part") === "end" && v("time") === 0 && v("best") >= 1 && s("Chip").saying.includes("gems")', 'the bell ends the round'], ['key', 'space', 0.1], ['wait', 0.3], ['is', 'v("part") === "play" && v("points") === 0 && v("time") === 30', 'space starts a new round'], ['flag'], ['is', 'v("points") === 0 && v("part") === "play" && s("Chip").saying === ""', 'the flag too'], ['is', '(Math.random = window.rnd44, true)', 'end']]
   },
   tough: {
     title: 'Pit Stop', story: 'Two green race cars roll into your garage. Each one needs the same four jobs in the same order, and the tools will not keep still.', how: 'Click the tools in order: broom, water, bananas for the driver, key. A wrong tool costs 3 seconds. Leftover seconds are your points.',

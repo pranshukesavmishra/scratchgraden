@@ -11,7 +11,7 @@ addEventListener('message', async (e) => {
     robot ??= await createRobot(document.getElementById('c'))
     for (const [i, g] of goals.entries()) {
       let bad
-      try { await robot.load(project.slice(0)); await robot.flag(); bad = await robot.run(g, { stopEarly: true }) } catch (x) { bad = [{ kind: 'engine', why: String(x?.message ?? x), more: '' }] }
+      try { await robot.load(project.slice(0)); await robot.flag(); bad = await robot.run(g.test, { stopEarly: true }) } catch (x) { bad = [{ kind: 'engine', why: String(x?.message ?? x), more: '' }] }
       home({ gn: 'goal', id, i, ok: !bad.length, why: bad[0]?.why ?? '', kind: bad[0]?.kind ?? '', more: bad[0]?.more ?? '' })
     }
     home({ gn: 'checked', id })

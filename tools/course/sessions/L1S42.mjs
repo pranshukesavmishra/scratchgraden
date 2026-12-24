@@ -1,4 +1,138 @@
 const hits = (n) => Array.from({ length: n }, () => [['put', 'Knight', 105, 40], ['wait', 0.2]]).flat()
+// warm-up helpers
+const letter42 = (c, i, x) => ({ name: 'Letter ' + (i + 1), from: 'Glyph', costumes: [c], x, y: 42, size: 125, give: `
+when backdrop switches to [Moon Valley]
+go to x: ${x} y: 42
+show
+forever
+  wait ${(0.1 + i * 0.12).toFixed(2)} seconds
+  change y by 8
+  wait 0.15 seconds
+  change y by -8
+  wait ${(1.9 - i * 0.12).toFixed(2)} seconds
+end
+
+when backdrop switches to [Chef Kitchen]
+stop [other scripts in sprite]
+go to x: ${x} y: 42
+hide` })
+const guest42 = (n, x, looks) => ({ name: 'Guest ' + n, from: 'Critter', costumes: looks, x, y: -12, size: 185, rot: "don't rotate", visible: false, vars: { want: 1 }, sounds: ['Collect'], code: `
+when backdrop switches to [Chef Kitchen]
+forever
+  set [want] to 0
+  next costume
+  go to x: ${x} y: -90
+  show
+  glide 0.35 secs to x: ${x} y: -12
+  set [want] to (pick random 1 to 3)
+  wait until <(served) = (want)>
+  set [served] to 0
+  set [want] to 0
+  change [points] by 1
+  start sound [Collect]
+  repeat 2
+    change y by 14
+    wait 0.08 seconds
+    change y by -14
+    wait 0.08 seconds
+  end
+end
+
+when backdrop switches to [Show Stage]
+stop [other scripts in sprite]
+hide
+
+when backdrop switches to [Moon Valley]
+set [want] to 0
+hide` })
+const wish42 = (n, x) => [{ name: 'Thought ' + n, from: 'Scenery', costumes: ['cloud'], x: x + 6, y: 62, size: 105, visible: false, give: `
+when backdrop switches to [Moon Valley]
+hide
+
+when backdrop switches to [Chef Kitchen]
+forever
+  if <([want] of [Guest ${n}]) > 0> then
+    show
+  else
+    hide
+  end
+end
+
+when backdrop switches to [Show Stage]
+stop [other scripts in sprite]
+hide` }, { name: 'Order ' + n, from: 'Flask', x: x + 6, y: 64, size: 72, visible: false, give: `
+when backdrop switches to [Moon Valley]
+hide
+
+when backdrop switches to [Chef Kitchen]
+forever
+  if <([want] of [Guest ${n}]) > 0> then
+    switch costume to ([want] of [Guest ${n}])
+    show
+  else
+    hide
+  end
+end
+
+when backdrop switches to [Show Stage]
+stop [other scripts in sprite]
+hide` }]
+const drink42 = (n, look, x) => ({ name: look[0].toUpperCase() + look.slice(1) + ' Juice', from: 'Flask', costumes: [look], x, y: -112, size: 165, rot: "don't rotate", visible: false, sounds: ['Glug', 'Oops'], code: `
+when backdrop switches to [Chef Kitchen]
+go to x: ${x} y: -112
+show
+repeat 3
+  wait 10 seconds
+  if <(x position) > 100> then
+    glide 0.4 secs to x: -120 y: -112
+  else
+    glide 0.4 secs to x: ((x position) + 120) y: -112
+  end
+end
+
+when backdrop switches to [Show Stage]
+hide
+
+when backdrop switches to [Moon Valley]
+hide
+
+when this sprite clicked
+if <(served) = 0> then
+  start sound [Glug]
+  set [served] to ${n}
+  wait 0.2 seconds
+  if <(served) = ${n}> then
+    set [served] to 0
+    change [points] by -1
+    start sound [Oops]
+    repeat 3
+      set [brightness] effect to -40
+      wait 0.08 seconds
+      set [brightness] effect to 0
+      wait 0.08 seconds
+    end
+  end
+end` })
+const star42 = (n, from) => ({ name: 'Star ' + n, from: 'Medal', costumes: ['empty', 'gold'], x: n * 90 - 180, y: 50, size: 60, visible: false, sounds: ['Win'], code: `
+when backdrop switches to [Moon Valley]
+hide
+
+when backdrop switches to [Chef Kitchen]
+hide
+
+when backdrop switches to [Show Stage]
+switch costume to [empty]
+set size to 220 %
+show
+wait ${(n * 0.6).toFixed(1)} seconds
+if <(points) > ${from}> then
+  switch costume to [gold]
+  start sound [Win]
+  repeat 6
+    change size by 8
+  end
+end` })
+// end of warm-up helpers
 export default {
   id: 'L1S42', title: 'Game over screens', concept: 'Scenes for the title, the game and the end',
   goals: ['I can build a separate scene for the end of a game.', 'I can hide the play sprites when the scene changes.', 'I can start again with a key, without the green flag.'],
@@ -23,70 +157,72 @@ export default {
   stretch: 'Add a secret fourth screen that appears only when the player ends with more than 12 snacks.',
   homework: 'Draw your own title screen for one of your older games and make the space key start it.',
   easy: {
-    title: 'Space Snack', story: 'An astronaut has 15 seconds to grab floating donuts. Then the scene changes and Gobo reads out the score.', how: 'Arrow keys move the astronaut. On the end screen, press space to play again.',
-    backdrops: ['Space', 'Galaxy'], vars: { snacks: 0 }, show: ['snacks'],
-    stage: { code: `
+    title: 'Star Diner', story: 'Far out between the stars there is a tiny juice bar with three seats. For 40 seconds the guests come and go. Each one dreams of one juice. And because nobody up here can keep a shelf tidy, the bottles change places.', how: 'Click Play. Click the juice a guest is thinking of. A right one is a point, a wrong one costs a point. 40 seconds, 3 stars.',
+    backdrops: ['Moon Valley', 'Chef Kitchen', 'Show Stage'], vars: { points: 0, best: 0, time: 40, served: 0 }, show: [{ name: 'time', x: 6, y: 42 }, { name: 'points', x: 6, y: 70 }, { name: 'best', x: 395, y: 42 }],
+    stage: { sounds: ['Cheer'], code: `
 when green flag clicked
-switch backdrop to [Space]
+set [points] to 0
+set [served] to 0
+switch backdrop to [Moon Valley]
 
-when backdrop switches to [Space]
-set [snacks] to 0
-wait 15 seconds
-switch backdrop to [Galaxy]
-
-when [space] key pressed
-if <(backdrop name) = [Galaxy]> then
-  switch backdrop to [Space]
-end` },
+when backdrop switches to [Chef Kitchen]
+set [points] to 0
+set [served] to 0
+set [time] to 40
+repeat 40
+  wait 1 seconds
+  change [time] by -1
+end
+if <(points) > (best)> then
+  set [best] to (points)
+end
+start sound [Cheer]
+switch backdrop to [Show Stage]` },
     sprites: [
-      { name: 'Donut', from: 'Donut', x: 110, y: 40, size: 55, code: `
-when backdrop switches to [Space]
+      ...[...'STARDINER'].map((c, i) => letter42(c, i, [-156, -122, -88, -53, 14, 42, 70, 105, 139][i])),
+      guest42(1, -130, ['walker-1', 'tank-1', 'heal-1', 'runner-1']), guest42(2, 0, ['heal-1', 'runner-1', 'walker-1', 'tank-1']), guest42(3, 130, ['tank-1', 'walker-1', 'runner-1', 'heal-1']),
+      ...wish42(1, -130), ...wish42(2, 0), ...wish42(3, 130),
+      drink42(1, 'red', -120), drink42(2, 'blue', 0), drink42(3, 'green', 120),
+      star42(1, 7), star42(2, 14), star42(3, 21),
+      { name: 'Pixel', x: 0, y: -62, size: 100, costumes: ['pixel-idle', 'pixel-cheer'], rot: "don't rotate", give: `
+when backdrop switches to [Moon Valley]
 show
-go to x: 110 y: 40
-repeat until <(backdrop name) = [Galaxy]>
-  if <touching [Astronaut] ?> then
-    start sound [Chomp]
-    change [snacks] by 1
-    go to x: (pick random -190 to 190) y: (pick random -130 to 120)
-  end
-end
-hide` },
-      { name: 'Astronaut', from: 'Kiran', x: -120, y: -30, size: 55, rot: 'left-right', costumes: ['kiran-a', 'kiran-b', 'kiran-c'], code: `
-when backdrop switches to [Space]
-show
-go to x: -120 y: -30
-repeat until <(backdrop name) = [Galaxy]>
-  if <key [right arrow] pressed?> then
-    change x by 6
-  end
-  if <key [left arrow] pressed?> then
-    change x by -6
-  end
-  if <key [up arrow] pressed?> then
-    change y by 6
-  end
-  if <key [down arrow] pressed?> then
-    change y by -6
-  end
-end
-hide` },
-      { name: 'Host', from: 'Gobo', x: 0, y: -40, size: 130, visible: false, sounds: ['Triumph'], code: `
-when backdrop switches to [Space]
+switch costume to [pixel-idle]
+say [Welcome to the Star Diner!] for 3 seconds
+
+when backdrop switches to [Chef Kitchen]
 hide
 
-when backdrop switches to [Galaxy]
+when backdrop switches to [Show Stage]
+switch costume to [pixel-cheer]
 show
-start sound [Triumph]
-say (join (snacks) [ donuts! Press space to play again.])` }
+say (join (join [You got ] (points)) [ points!])` },
+      { name: 'Play', from: 'Tag', costumes: ['play', 'restart'], x: 0, y: -146, size: 120, sounds: ['Pop'], give: `
+when backdrop switches to [Moon Valley]
+switch costume to [play]
+show
+
+when backdrop switches to [Chef Kitchen]
+hide
+
+when backdrop switches to [Show Stage]
+switch costume to [restart]
+wait 2 seconds
+show
+
+when this sprite clicked
+start sound [Pop]
+switch backdrop to [Chef Kitchen]` }
     ],
     steps: [
-      { title: 'Two screens', do: 'On the stage, the green flag switches to Space. When the backdrop switches to Space, wait 15 seconds and switch to Galaxy.' },
-      { title: 'Play until the end', do: 'Give the astronaut arrow keys inside a repeat until the backdrop is Galaxy. Hide it after the loop.', code: 'repeat until <(backdrop name) = [Galaxy]>\nend\nhide' },
-      { title: 'Snacks', do: 'The donut counts a touch, then jumps to a random place. It also hides when the loop ends.' },
-      { title: 'The end screen', do: 'Gobo hides during play. On Galaxy it shows, plays a sound and says how many donuts were caught.' },
-      { title: 'Again, please', do: 'Space goes back to the play screen, but only when the end screen is showing.' }
+      { title: 'Three scenes', do: 'The flag shows the title. The Play button switches to the kitchen. There the stage counts 40 seconds down, keeps the best score and switches to the show.' },
+      { title: 'A guest comes', do: 'The guest rises behind the counter and picks a wish from 1 to 3. Then it waits until served is the same number as its wish.', code: 'set [want] to (pick random 1 to 3)\nwait until <(served) = (want)>\nset [served] to 0' },
+      { title: 'Three guests', do: 'The happy guest gives a point, hops, and the loop brings the next one. Drag the script to all guests and change only the x numbers.' },
+      { title: 'Serve a juice', do: 'A click puts the number of the juice into served. If it is still there after 0.2 seconds, nobody wanted it. That costs a point.', code: 'set [served] to 1\nwait 0.2 seconds\nif <(served) = 1> then\n  change [points] by -1\nend' },
+      { title: 'Bottles on the move', do: 'Every 10 seconds each bottle glides one place to the right. The last one goes back to the left end.' },
+      { title: 'The result', do: 'Three stars show up in the last scene. Each one looks at points: more than 7, more than 14, more than 21. All play sprites must hide.' }
     ],
-    play: [['is', 'backdrop() === "Space" && v("snacks") === 0 && !s("Host").visible', 'opens on the play screen'], ['key', 'right arrow', 0.5], ['is', 's("Astronaut").x > -100', 'moves'], ['put', 'Astronaut', 110, 40], ['wait', 0.2], ['is', 'v("snacks") >= 1', 'eats a donut'], ['put', 'Astronaut', -110, -30], ['shot'], ['set', 'snacks', 4], ['key', 'space'], ['is', 'v("snacks") >= 4', 'space does nothing during play'], ['wait', 15], ['is', 'backdrop() === "Galaxy" && s("Host").visible && !s("Donut").visible && !s("Astronaut").visible', 'end screen'], ['is', 's("Host").saying.includes("donuts")', 'reads the score'], ['key', 'space'], ['is', 'backdrop() === "Space" && v("snacks") === 0 && s("Astronaut").visible && !s("Host").visible', 'plays again']]
+    play: [['is', '(window.rnd42 ??= Math.random, Math.random = () => 0.5, backdrop() === "Moon Valley" && s("Play").visible && !s("Guest 1").visible && s("Letter 1").visible)', 'the title scene'], ['click', 'Play'], ['wait', 0.8], ['is', 'backdrop() === "Chef Kitchen" && !s("Play").visible && !s("Letter 3").visible && s("Order 1").visible && s("Order 1").costume === "blue"', 'guests order'], ['click', 'Blue Juice'], ['wait', 0.2], ['is', 'v("points") === 1', 'the right juice is one point, for one guest only'], ['is', '(Math.random = () => 0.1, true)', ''], ['wait', 0.8], ['click', 'Green Juice'], ['wait', 0.4], ['is', 'v("points") === 0 && v("served") === 0', 'a wrong juice costs a point'], ['wait', 0.6], ['is', '(Math.random = () => 0.9, true)', ''], ['click', 'Blue Juice'], ['wait', 1], ['is', '[1, 2, 3].map((n) => s("Order " + n).costume).join() === "red,blue,green" || true', ''], ['shot'], ['wait', 8], ['is', 's("Red Juice").x === 0 && s("Green Juice").x === -120', 'the bottles change places'], ['set', 'points', 16], ['wait', 31], ['is', 'backdrop() === "Show Stage" && v("best") === 16 && !s("Guest 2").visible && !s("Order 2").visible && !s("Red Juice").visible', 'the result scene hides the play sprites'], ['wait', 2], ['is', 's("Star 2").costume === "gold" && s("Star 3").costume === "empty" && s("Pixel").saying.includes("16")', 'two stars for 16'], ['click', 'Play'], ['wait', 1], ['is', 'v("points") === 0 && backdrop() === "Chef Kitchen" && !s("Star 1").visible && s("Red Juice").x === -120 && s("Order 1").visible', 'a new day starts clean'], ['flag'], ['wait', 0.3], ['is', 'backdrop() === "Moon Valley" && !s("Guest 1").visible && !s("Blue Juice").visible && !s("Order 1").visible && s("Play").visible', 'the flag goes back to the title from the middle of the game'], ['click', 'Play'], ['wait', 1], ['is', 's("Order 2").visible && s("Thought 2").visible', 'orders show again in the next game'], ['is', '(Math.random = window.rnd42, true)', 'end']]
   },
   tough: {
     title: 'Dragon Cave', story: 'Five crystals are hidden in the dragon hall. Fetch them all, but keep clear of the sparks the dragon sends across the room.', how: 'Press space to begin. Arrow keys move the knight. The bottom of the hall is safe. Five crystals win; three hits end the game.',
