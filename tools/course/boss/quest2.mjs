@@ -205,7 +205,8 @@ BAAAAAAAAAAA...A...f..;;.........E......AAAAAAAB
 BAAAAAAAAAAAAA........;;..A........A..AAAAAAAAAB
 BAAAAAAAAAAAAAAAA..s..;;......AAAAAAAAAAAAAAAAAB
 BAAAAAAAAAAAAAAAAAAA..;;..AAAAAAAAAAAAAAAAAAAAAB
-BBBBBBBBBBBBBBBBBBBBBBvvBBBBBBBBBBBBBBBBBBBBBBBB`
+BBBBBBBBBBBBBBBBBBBBBBvvBBBBBBBBBBBBBBBBBBBBBBBB
+BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB`
 const HALL = `
 WWWWWWWWWWWWWWWW
 W......^^......W
@@ -273,7 +274,7 @@ export function realm(k) {
   }
   if (k > 2) {
     Object.assign(vars, { points: 0, level: 1, 'quests done': 0, panel: '' })
-    Object.assign(lists, { bag: Array(7).fill(0), 'bag names': ['flask', 'boots', 'chick', 'sun', 'heart', 'nest', 'soup'].slice(0, k < 5 ? 6 : 7), 'quest state': Array(7).fill(0), 'quest item': [4, 3, 6, 1, 1, 7, 1], 'quest need': [1, 3, 5, 99, 99, k < 5 ? 99 : 1, 99], names: Object.keys(HATS), lines: LINES(k), prices: [8, 30, 25], 'walk or shop': ['walk', 'shop'], 'off or on': ['off', 'on'], 'open or shut': ['-1', '-2'], 'shop looks': ['flask', 'heart', 'boots'], 'chest words': W['thing kind'].map((c, i) => (c === 'C' ? { coins: W['thing more'][i] + ' coins', flask: '2 red flasks', heart: 'a piece of a heart', sun: 'the sun stone' }[W['thing text'][i]] : '')), 'trail x': [], 'trail y': [] })
+    Object.assign(lists, { bag: Array(7).fill(0), 'bag names': ['flask', 'boots', 'chick', 'sun', 'heart', 'nest', 'soup'].slice(0, k < 5 ? 6 : 7), 'quest state': Array(7).fill(0), 'quest item': [4, 3, 6, 1, 1, 7, 1], 'quest need': [1, 3, 5, 99, 99, k < 5 ? 99 : 1, 99], names: Object.keys(HATS).filter((n) => n !== 'dot'), lines: LINES(k), prices: [8, 30, 25], 'walk or shop': ['walk', 'shop'], 'off or on': ['off', 'on'], 'open or shut': ['-1', '-2'], 'shop looks': ['flask', 'heart', 'boots'], 'chest words': W['thing kind'].map((c, i) => (c === 'C' ? { coins: W['thing more'][i] + ' coins', flask: '2 red flasks', heart: 'a piece of a heart', sun: 'the sun stone' }[W['thing text'][i]] : '')), 'trail x': [], 'trail y': [] })
   }
   if (k > 1) {
     Object.assign(vars, { life: 6, 'life max': 6, safe: 0, coins: 0, power: 1, breath: 100, falls: 0, rest: 0, using: 0, 'nests closed': 0, closing: 0, 'last land': 'vale', 'last spot': 794, 'last cell': 0, round: 0, head: 0, here: 0, steps: 0, 'hit power': 0, 'hit x': 0, 'hit y': 0, 'push x': 0, 'push y': 0, shake: 0, airy: WALK_ON + '~$F' })
@@ -523,7 +524,7 @@ end${k > 2 && k < 5 ? `
 if <(letter) = [Q]> then
   win
 end` : ''}${b(5, `
-if <(letter) = [Q]> then
+if <(under) = [Q]> then
   set [found] to (item # of (join (land) (cell)) in [thing])
   if <(land) = [vale]> then
     load land [snow]
@@ -717,6 +718,7 @@ define play by itself :: fast
 tile at (hero x) (hero y)
 if <<(cell) = (demo goal)> or <(demo goal) = 0>> then
   set [demo goal] to ((item (pick random 1 to 5) of [thing cell]) + (wide))
+  note [Press any key to play!]
   set [last cell] to 0
 end
 if <not <(cell) = (last cell)>> then
@@ -725,17 +727,15 @@ if <not <(cell) = (last cell)>> then
   spread from (demo goal)
   set [reach] to 12
   set [n] to 1
-  set [found] to 1
+  set [steps] to 999999999
   repeat 4
-    if <<(item ((cell) + (item (n) of [sides])) of [near]) < (item ((cell) + (item (found) of [sides])) of [near])> and <(item ((cell) + (item (n) of [sides])) of [near]) > ((round) - 1)>> then
-      set [found] to (n)
-    end
-    if <(item ((cell) + (item (found) of [sides])) of [near]) < (round)> then
-      set [found] to ((n) + <(n) < 4>)
+    set [here] to ((cell) + (item (n) of [sides]))
+    if <<(item (here) of [near]) < (steps)> and <(item (here) of [near]) > ((round) - 1)>> then
+      set [steps] to (item (here) of [near])
+      set [demo step] to (here)
     end
     change [n] by 1
   end
-  set [demo step] to ((cell) + (item (found) of [sides]))
 end
 set [go x] to ((((((demo step) - 1) mod (wide)) * 48) + 24) - (hero x))
 set [go y] to (((([floor] of (((demo step) - 1) / (wide))) * 48) + 28) - (hero y))
@@ -1279,8 +1279,8 @@ export const CLOSE = ['bot', `v('mode') === 'walk' ? [] : Math.floor(time() * 7)
 export const cellOf = (text) => `l('thing cell')[l('thing text').indexOf('${text}')]`
 export const goUse = (text, secs = 40) => [['bot', `window.nav(v, l, ${cellOf(text)}, true)`, secs, 'window.there'], ['wait', 0.1], ['key', 'space', 0.1], ['wait', 0.15]]
 export const goTo = (js, secs = 40, stop = 'window.there') => ['bot', `window.nav(v, l, ${js}, false)`, secs, stop]
-export const place = (k, text, land) => { const W = world(k), i = W['thing text'].findIndex((t, j) => t.startsWith(text) && (!land || W.thing[j].startsWith(land))), name = W.thing[i].replace(/\d+/, ''), m = W.maps[name], w = m[0].length, c = W['thing cell'][i] - 1, at = m.join(''); for (const [d, key] of [[w, 'up arrow'], [-w, 'down arrow'], [1, 'left arrow'], [-1, 'right arrow']]) if (WALK_ON.includes(at[c + d])) return { x: ((c + d) % w) * 48 + 24, y: Math.floor((c + d) / w) * 48 + 26, key } }
-export const visit = (k, text, land) => { const p = place(k, text, land); return [['set', 'hero x', p.x], ['set', 'hero y', p.y], ['key', p.key, 0.2], ['wait', 0.05], ['key', 'space', 0.1], ['wait', 0.2]] }
+export const place = (k, text, land, nth = 0) => { const W = world(k), i = W['thing text'].map((t, j) => [t, j]).filter(([t, j]) => t.startsWith(text) && (!land || W.thing[j].startsWith(land)))[nth][1], name = W.thing[i].replace(/\d+/, ''), m = W.maps[name], w = m[0].length, c = W['thing cell'][i] - 1, at = m.join(''); for (const [d, key] of [[w, 'up arrow'], [-w, 'down arrow'], [1, 'left arrow'], [-1, 'right arrow']]) if (WALK_ON.includes(at[c + d])) return { x: ((c + d) % w) * 48 + 24, y: Math.floor((c + d) / w) * 48 + 26, key } }
+export const visit = (k, text, land, nth = 0) => { const p = place(k, text, land, nth); return [['set', 'hero x', p.x], ['set', 'hero y', p.y], ['key', p.key, 0.2], ['wait', 0.05], ['key', 'space', 0.1], ['wait', 0.2]] }
 
 /* ---- Part 2: foes and bubbles ---- */
 const at = (x, y, up = 6) => `go to x: ((${x}) - (cam x)) y: (((cam y) - (${y})) + ${up})`
@@ -1566,7 +1566,7 @@ export const closeNest = (land, text, secs = 90) => [['is', `(window.nest = l('t
 /* ---- Part 3: people, chicks, bag and shop. lines: four texts for each person, for quest state 0 new, 1 open, 2 ready, 3 done ---- */
 const same = (t) => [t, t, t, t]
 const SOUP = same('Frost in the snow is freezing! Take this soup there fast. It gets cold in 90 seconds.')
-const FROST = ['Brr! Something hot would help. Basil in Greenvale makes the best soup of all.', 'Still so cold here. Soup, please, and bring it hot!', 'Hot soup! Now listen: three torches open the temple. And only a whole heart calms the Golem.', 'Three torches open the temple. Only a whole heart of three pieces calms the Golem.', ...same('')]
+const FROST = ['Brr! Something hot would help. Basil in Greenvale makes the best soup of all.', 'Still so cold here. Soup, please, and bring it hot!', 'Thank you! Three torches open the temple. A whole heart calms the Golem.', 'Three torches open the temple. Only a whole heart of three pieces calms the Golem.', ...same('')]
 const LINES = (k) => [
   'The sun stone opens the North Gate. It lies in a chest in Echo Cave. Please bring it to me!', 'Echo Cave is north of the lake. The chest stands behind the water in the dark.', 'The sun stone! Look, the North Gate is open. Go and see what lies behind it!', 'The road north is free. Take care of yourself, Pixel.',
   'My three chicks ran away! One likes trees, one likes the south, one likes the dark.', 'Three chicks, please. They follow you when you touch them.', 'All three are back! Take these coins and my best thanks.', 'Listen to them chirp. What a fine day!',
@@ -1585,7 +1585,7 @@ make the clones
 define make the clones :: fast
 hide
 set [id] to 0
-repeat ${k < 5 ? 5 : 7}
+repeat ${k < 5 ? 5 : 6}
   change [id] by 1
   create clone of [myself]
 end
@@ -2267,6 +2267,9 @@ if <(boss life) < (60 - ((phase) * 20))> then
   if <(phase) < 3> then
     change [phase] by 1
     set [shake] to 12
+    if <((life) + 3) < (life max)> then
+      change [life] by 4
+    end
     set [boss act] to [walk]
     set [wait] to 50
     set [news] to (item (phase) of [warnings])
@@ -2373,3 +2376,17 @@ else
 end` },
   }
 }
+
+// a robot for the last fight: keeps away from red marks, stands in line with the Golem and blows bubbles
+export const BOSS = ['is', `Boolean(window.boss = (v, l, all) => {
+  if (v('mode') !== 'walk') return Math.floor(v('tick') / 4) % 2 ? ['space'] : []
+  const x = v('hero x'), y = v('hero y'), a = v('boss x') - x, b = v('boss y') - y, d = Math.hypot(a, b), act = v('boss act'), w = v('wide'), m = l('map'), W = String(v('walkable')), D = { 'right arrow': [1, 0], 'left arrow': [-1, 0], 'down arrow': [0, 1], 'up arrow': [0, -1] }
+  const marks = all('Danger').filter((q) => q.v('wait') > -1).map((q) => [q.v('sx') - x, q.v('sy') - y]), ok = ([p, q]) => W.includes(m[Math.floor((y + q * 34) / 48) * w + Math.floor((x + p * 34) / 48)])
+  const flee = (list) => { let best = [], most = -1e9; for (const [k, p] of Object.entries(D)) if (ok(p)) { const q = Math.min(...list.map(([e, f]) => Math.hypot(e - p[0] * 40, f - p[1] * 40))) - (Math.hypot(x + p[0] * 40 - 384, y + p[1] * 40 - 310)) / 1.6; if (q > most) { most = q; best = [k] } } return best }
+  if (marks.some(([p, q]) => Math.abs(p) < 52 && Math.abs(q) < 46)) return flee(marks)
+  if (d < 95 || (act === 'slam' && d < 165)) return flee([[a, b]])
+  if (act === 'charge' && Math.min(Math.abs(a), Math.abs(b)) < 70) return Math.abs(a) > Math.abs(b) ? (ok([0, b > 0 ? -1 : 1]) ? [b > 0 ? 'up arrow' : 'down arrow'] : [b > 0 ? 'down arrow' : 'up arrow']) : ok([a > 0 ? -1 : 1, 0]) ? [a > 0 ? 'left arrow' : 'right arrow'] : [a > 0 ? 'right arrow' : 'left arrow']
+  if (Math.abs(a) < 45 && Math.abs(b) < 230) return v('face y') === Math.sign(b) && v('face x') === 0 ? (v('breath') > 14 ? ['space'] : []) : [b > 0 ? 'down arrow' : 'up arrow']
+  if (Math.abs(b) < 40 && Math.abs(a) < 230) return v('face x') === Math.sign(a) ? (v('breath') > 14 ? ['space'] : []) : [a > 0 ? 'right arrow' : 'left arrow']
+  return Math.abs(a) < Math.abs(b) ? [a > 0 ? 'right arrow' : 'left arrow'] : [b > 0 ? 'down arrow' : 'up arrow']
+})`, 'the robot for the last fight is ready']
