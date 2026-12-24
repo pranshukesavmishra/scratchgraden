@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Game check</title></head><body><canvas id="c" width="480" height="360"></canvas>
+<script type="module">
+// Lives in a hidden frame of the editor. Gets { gn: 'check', project, goals } and answers one { gn: 'goal' } per goal.
+import { createRobot } from './robot.js'
+let robot = null
+const home = (m) => parent.postMessage(m, '*')
+addEventListener('message', async (e) => {
+  if (e.source !== parent || e.data?.gn !== 'check') return
+  const { project, goals, id } = e.data
+  try {
+    robot ??= await createRobot(document.getElementById('c'))
+    for (const [i, g] of goals.entries()) {
+      let bad
+      try { await robot.load(project.slice(0)); await robot.flag(); bad = await robot.run(g, { stopEarly: true }) } catch (x) { bad = [{ kind: 'engine', why: String(x?.message ?? x), more: '' }] }
+      home({ gn: 'goal', id, i, ok: !bad.length, why: bad[0]?.why ?? '', kind: bad[0]?.kind ?? '', more: bad[0]?.more ?? '' })
+    }
+    home({ gn: 'checked', id })
+  } catch (x) { home({ gn: 'checked', id, error: String(x?.message ?? x) }) }
+})
+home({ gn: 'robot' })
+</script></body></html>

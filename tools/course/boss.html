@@ -1,0 +1,40 @@
+<!doctype html><meta charset="utf-8"><title>Boss check</title><canvas id="c" width="480" height="360"></canvas>
+<script type="module">
+// Plays a Boss build: the finished game must reach every goal, the starting project must reach none. Driven by boss.py.
+import { index, own } from '../../assets/app/library.js'
+import { createRobot } from '../../assets/app/robot.js'
+import { compile } from './compile.mjs'
+const lib = await index(), fresh = performance.now(), bot = await createRobot(document.getElementById('c'))
+const lines = (b, k) => [b.stage, ...b.sprites].reduce((n, x) => n + (x?.[k] ?? '').split('\n').filter((l) => l.trim() && !/^\s*(end|else|\/\/)/.test(l)).length, 0)
+const loose = (code) => { // compile an example without its project
+  const text = /^\s*(when|define)/im.test(code.trim().split('\n')[0]) ? code : 'when green flag clicked\n' + code, vars = {}, lists = {}; let r
+  for (let i = 0; i < 16; i++) {
+    r = compile({ vars, lists, sprites: [{ name: 'Cat', code: text }] }, lib); let more = false
+    for (const e of r.errors) { let m = e.match(/(variable|list) "(.+?)" is not listed/); if (m) { (m[1] === 'list' ? lists : vars)[m[2]] = m[1] === 'list' ? [] : 0; more = true; continue } m = e.match(/I do not know the block "(.+?)" \(is/); if (m && !(m[1] in vars)) { vars[m[1]] = 0; more = true } m = e.match(/I do not know the block "([\w ]+?)"$/); if (m && text.includes('(' + m[1] + ')') && !(m[1] in vars)) { vars[m[1]] = 0; more = true } }
+    if (!more) break
+  }
+  return r.errors.filter((e) => !/no (sprite|costume|backdrop|sound)|Nobody|I do not know the block/.test(e))
+}
+window.boss = async (id, file, { seeds = [7, 21, 99], only = null } = {}) => {
+  const B = (await import(`${file}?${fresh + Math.floor(Date.now())}${id}`)).default, out = [], need = (ok, m) => ok || out.push(m), words = JSON.stringify({ ...B, art: 0, scenes: 0 })
+  const [L, n] = [Number(id[1]), Number(id.slice(3))], band = Math.min(4, Math.floor((n - 1) / 10))
+  need(B.id === id, 'id does not match'); for (const k of ['title', 'story', 'how', 'idea']) need(B[k], k + ' is missing')
+  need(B.steps?.length >= 6 && B.steps.length <= 12, `steps: needs 6 to 12, has ${B.steps?.length}`); B.steps?.forEach((x, i) => { need(x.title && x.do, `step ${i + 1}: needs title and do`); need((x.do ?? '').length <= 220, `step ${i + 1}: "do" is too long (${x.do?.length}), keep it under 220 letters`); if (x.code) loose(x.code).forEach((e) => out.push(`step ${i + 1}: ${e}`)) })
+  need(B.hints?.length >= 3 && B.hints.length <= 6, `hints: needs 3 to 6, has ${B.hints?.length}`); need(B.extra?.length === 3, 'extra: needs 3 ideas')
+  need(B.goals?.length >= 4 && B.goals.length <= 8, `goals: needs 4 to 8, has ${B.goals?.length}`); for (const m of ['bronze', 'silver', 'gold']) need(B.goals?.some((g) => g.medal === m), 'goals: none for ' + m); B.goals?.forEach((g, i) => { need(['bronze', 'silver', 'gold'].includes(g.medal), `goal ${i + 1}: medal`); need(g.text && g.text.length <= 90, `goal ${i + 1}: text of up to 90 letters`); need(g.test?.some((x) => ['is', 'until'].includes(x[0])), `goal ${i + 1}: test needs an is or until`); need(g.test?.every((x) => x[0] !== 'is' || x[2]) && g.test?.every((x) => x[0] !== 'until' || x[3]), `goal ${i + 1}: every is and until needs its message for the child`) })
+  need(!/[\u{1F000}-\u{1FAFF}\u2600-\u27BF]/u.test(words), 'emoji found'); need(!/\u2014/.test(words), 'long dash found'); const uk = words.match(/\b(colour|centre|behaviour|favourite|maths|anticlockwise|grey|practise|organis\w+|realis\w+)\b/i); need(!uk, `use US spelling: ${uk?.[0]}`)
+  const size = lines(B, 'code') + lines(B, 'give'), min = (L === 1 ? [80, 130, 190, 250, 380] : [300, 340, 380, 440, 600])[band]
+  const done = compile(B, lib), start = compile(B, lib, { code: false }); own(done.files); own(start.files); done.errors.forEach((e) => out.push(e)); start.errors.filter((e) => !done.errors.includes(e)).forEach((e) => out.push('start: ' + e)); if (out.length && done.errors.length) return { out, size }
+  start.project.extensions = done.project.extensions
+  await bot.load(start.project); const given = bot.read('blocks()'); await bot.load(done.project); const real = bot.read('blocks()'); need(real >= min, `only ${real} blocks, needs ${min} or more`)
+  const shots = [], say = (who, l) => l.forEach((x) => out.push(`${who}: ${x.kind === 'is' ? 'NOT TRUE ' : ''}${x.why} ${x.more ? '[' + x.more + ']' : ''} | now: ${x.now?.slice(0, 1200)}`))
+  if (!only || only === 'play') { await bot.load(done.project); const idle = bot.snap(); await bot.flag(); say('play', await bot.run(B.play ?? [], { shots })); if (!shots.length) { out.push("play: take pictures with ['shot'], the first one is the cover"); shots.push(bot.snap()) } shots.push(idle); const ms = bot.slow(); need(ms < 60, `heavy: the slowest frames take ${Math.round(ms)} ms; draw or loop less`) }
+  if (!only || only === 'goals') for (const [i, g] of (B.goals ?? []).entries()) {
+    for (const sd of seeds) { await bot.load(done.project, sd); await bot.flag(); const bad = await bot.run(g.test); if (bad.length) { say(`goal ${i + 1} (${g.text}), seed ${sd}`, bad.slice(0, 3)); break } }
+    await bot.load(start.project); await bot.flag(); const bad = await bot.run(g.test, { stopEarly: true }); need(bad.length, `goal ${i + 1} (${g.text}) is already reached by the starting project, so it proves nothing`)
+  }
+  await bot.load(start.project); const first = bot.snap()
+  return { out, size: real, given, shots, first, start: start.project, done: done.project, files: { ...done.files, ...start.files } }
+}
+window.ready = true
+</script>

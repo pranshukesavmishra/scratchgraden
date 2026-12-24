@@ -29,10 +29,23 @@ const SHADOW = { n: ['4', ''], i: ['7', ''], a: ['8', ''], s: ['10', ''], c: ['9
 const BOOL = /^(operator_(gt|lt|equals|and|or|not|contains)|sensing_(touching|coloris|key|mousedown)|data_listcontains)/
 const SPECIAL = { 'mouse-pointer': '_mouse_', 'random position': '_random_', edge: '_edge_', myself: '_myself_' }
 const KEYS = ['space', 'up arrow', 'down arrow', 'right arrow', 'left arrow', 'any', ...'abcdefghijklmnopqrstuvwxyz0123456789']
+export function md5(text) { // plain MD5, the name Scratch gives to pictures
+  const b = new TextEncoder().encode(text), n = ((b.length + 8) >> 6) + 1, w = new Int32Array(n * 16), rl = (x, c) => (x << c) | (x >>> (32 - c)); b.forEach((v, i) => { w[i >> 2] |= v << ((i % 4) * 8) }); w[b.length >> 2] |= 0x80 << ((b.length % 4) * 8); w[n * 16 - 2] = b.length * 8
+  const S = [7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21]; let a0 = 0x67452301, b0 = 0xefcdab89 | 0, c0 = 0x98badcfe | 0, d0 = 0x10325476
+  for (let i = 0; i < w.length; i += 16) {
+    let [A, B, C, D] = [a0, b0, c0, d0]
+    for (let j = 0; j < 64; j++) { const r = j >> 4, F = r === 0 ? (B & C) | (~B & D) : r === 1 ? (D & B) | (~D & C) : r === 2 ? B ^ C ^ D : C ^ (B | ~D), g = r === 0 ? j : r === 1 ? (5 * j + 1) % 16 : r === 2 ? (3 * j + 5) % 16 : (7 * j) % 16, K = (Math.abs(Math.sin(j + 1)) * 4294967296) | 0; const t = D; D = C; C = B; B = (B + rl((A + F + K + w[i + g]) | 0, S[r * 4 + (j % 4)])) | 0; A = t }
+    a0 = (a0 + A) | 0; b0 = (b0 + B) | 0; c0 = (c0 + C) | 0; d0 = (d0 + D) | 0
+  }
+  return [a0, b0, c0, d0].map((v) => [0, 8, 16, 24].map((k) => ((v >>> k) & 255).toString(16).padStart(2, '0')).join('')).join('')
+}
 const clean = (s) => s.replace(/\s+\?/g, ' ?').replace(/%\?/g, '% ?').replace(/^turn ↻/, 'turn right').replace(/^if on edge bounce$/, 'if on edge, bounce').replace(/^% % /, (m) => m)
 
-export function compile(spec, lib, { code = true } = {}) { // lib: { sprites, backdrops, sounds } from assets/library/index.json
-  const errors = [], warn = (m) => errors.push(m)
+export function compile(spec, base, { code = true } = {}) { // base: { sprites, backdrops, sounds } from assets/library/index.json
+  const errors = [], warn = (m) => errors.push(m), files = {}
+  // pictures drawn for this build only: art: { Name: { costumes: { a: Pic } } }, scenes: { Name: Pic }
+  const drawn = (name, p) => { const svg = p.svg(), id = md5(svg); files[id + '.svg'] = svg; return { name, assetId: id, md5ext: id + '.svg', dataFormat: 'svg', bitmapResolution: 1, rotationCenterX: p.cx, rotationCenterY: p.cy } }
+  const lib = spec.art || spec.scenes ? { sounds: base.sounds, sprites: [...Object.entries(spec.art ?? {}).map(([name, a]) => ({ name, tags: [], costumes: Object.entries(a.costumes).map(([n, p]) => drawn(n, p)), sounds: [] })), ...base.sprites], backdrops: [...Object.entries(spec.scenes ?? {}).map(([n, p]) => drawn(n, p)), ...base.backdrops] } : base
   const find = (list, name, what) => { const x = list.find((a) => a.name.toLowerCase() === String(name).toLowerCase()); if (!x) warn(`${what} "${name}" is not in the library`); return x }
   const pic = (c, name) => ({ name: name ?? c.name, assetId: c.assetId, md5ext: c.md5ext, dataFormat: c.dataFormat, bitmapResolution: c.bitmapResolution ?? 1, rotationCenterX: c.rotationCenterX, rotationCenterY: c.rotationCenterY })
   const snd = (name) => { let f = find(lib.sounds, name, 'Sound'); return f && { name: f.name, assetId: f.assetId, md5ext: f.md5ext, dataFormat: f.md5ext.split('.').pop(), format: f.format ?? '', rate: f.rate, sampleCount: f.sampleCount } }
@@ -57,7 +70,7 @@ export function compile(spec, lib, { code = true } = {}) { // lib: { sprites, ba
   })
   let uid = 0
   for (const [t, s] of src) {
-    const text = [s.give, code ? s.code : ''].filter(Boolean).join('\n\n'); if (!text) continue
+    const text = (code ? [s.give, s.code] : [s.start ?? s.give]).filter(Boolean).join('\n\n'); if (!text) continue
     const where = t.name, B = t.blocks, id = () => 'b' + (uid++).toString(36)
     const scripts = parse(text.split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n')), procs = {}
     const look = (kind, n) => { const K = kind === 'v' ? 'variables' : 'lists'; for (const x of [t, stage]) for (const [k, v] of Object.entries(x[K])) if (v[0] === n) return [n, k]; return null }
@@ -166,9 +179,9 @@ export function compile(spec, lib, { code = true } = {}) { // lib: { sprites, ba
   }
   if (code) for (const [m, v] of Object.entries(calls)) if (v !== 3) warn(v === 1 ? `Nobody receives [${m}]` : `Nobody broadcasts [${m}]`)
   const monitors = []; let my = 5
-  for (const n of spec.show ?? []) {
-    const l = n in global.lists, k = gid(l ? 'l' : 'v', n); if (!l && !(n in global.vars)) { warn(`show: "${n}" is not a variable or list for all sprites`); continue }
-    monitors.push(l ? { id: k, mode: 'list', opcode: 'data_listcontents', params: { LIST: n }, spriteName: null, value: global.lists[n], width: 110, height: 180, x: 365, y: 5, visible: true } : { id: k, mode: 'default', opcode: 'data_variable', params: { VARIABLE: n }, spriteName: null, value: global.vars[n], width: 0, height: 0, x: 5, y: my, visible: true, sliderMin: 0, sliderMax: 100, isDiscrete: true }); if (!l) my += 28
+  for (const one of spec.show ?? []) { // 'score' or { name: 'score', x, y, mode: 'large' }
+    const o = typeof one === 'string' ? {} : one, n = o.name ?? one, l = n in global.lists, k = gid(l ? 'l' : 'v', n); if (!l && !(n in global.vars)) { warn(`show: "${n}" is not a variable or list for all sprites`); continue }
+    monitors.push(l ? { id: k, mode: 'list', opcode: 'data_listcontents', params: { LIST: n }, spriteName: null, value: global.lists[n], width: o.w ?? 110, height: o.h ?? 180, x: o.x ?? 365, y: o.y ?? 5, visible: true } : { id: k, mode: o.mode ?? 'default', opcode: 'data_variable', params: { VARIABLE: n }, spriteName: null, value: global.vars[n], width: 0, height: 0, x: o.x ?? 5, y: o.y ?? my, visible: true, sliderMin: 0, sliderMax: 100, isDiscrete: true }); if (!l && o.y === undefined) my += 28
   }
-  return { errors, project: { targets, monitors, extensions: [...ext], meta: { semver: '3.0.0', vm: '4.8.0', agent: 'Scratch Academy by GradeNext' } } }
+  return { errors, files, project: { targets, monitors, extensions: [...ext], meta: { semver: '3.0.0', vm: '4.8.0', agent: 'Scratch Academy by GradeNext' } } }
 }

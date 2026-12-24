@@ -7,8 +7,11 @@ export const file = once(json)
 export const index = () => file('index')
 
 const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))
-export const has = async (name) => (await index()).where[name] !== undefined
+const mine = new Map() // pictures drawn for one build
+export const own = (files) => { for (const [k, v] of Object.entries(files ?? {})) mine.set(k, v) }
+export const has = async (name) => mine.has(name) || (await index()).where[name] !== undefined
 export async function asset(name) { // Uint8Array, or null when it is not one of ours
+  if (mine.has(name)) return new TextEncoder().encode(mine.get(name))
   const n = (await index()).where[name]
   if (n === undefined) return null
   const raw = (await file('pack-' + n))[name]
