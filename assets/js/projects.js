@@ -78,6 +78,7 @@
       h("span", { class: "lv-chip l" + LV }, ["LEVEL " + LV]),
       h("span", {}, ["The projects used in Level " + LV + " sessions. Change level with the switch in the header."])
     ]));
+    bossBuilds(wrap, LV);
     R.paths.forEach(function (path) {
       var slugs = path.projects.filter(function (slug) {
         return R.projects[slug] && projLevel(slug) === LV;
@@ -95,6 +96,19 @@
     });
     quickGames(wrap, LV);
     return wrap;
+  }
+
+  /* the hardest builds first: full games with goals that the site checks */
+  function bossBuilds(wrap, LV) {
+    var P0 = window.GN_PLATFORM;
+    var list = Object.keys(P0.sessions).map(function (id) { return P0.sessions[id]; }).filter(function (x) { return x.boss && x.id.slice(1, 2) === String(LV); }).reverse();
+    if (!list.length) return;
+    var row = h("div", { class: "rpi-row qg-row" });
+    list.forEach(function (x) {
+      row.appendChild(h("a", { class: "bt-card boss", href: x.boss.href }, [U.cover(x.boss), h("span", { class: "bt-k" }, ["Session " + x.id.replace(/^L\dS/, "")]), h("b", {}, [x.boss.title])]));
+    });
+    wrap.appendChild(h("section", { class: "rpi-path" }, [
+      h("div", { class: "rpi-path-head" }, [h("span", { class: "rpi-path-emoji" }, ["🏆"]), h("div", {}, [h("h2", {}, ["Boss Builds"]), h("p", {}, ["Full games. Build them, then press Check my game."])])]), row]));
   }
 
   /* the original mini games, open for extra practice */
