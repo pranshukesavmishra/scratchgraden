@@ -1,3 +1,20 @@
+// warm-up helpers
+const row47 = (n, from, look, size) => { const y = 124 - n * 62; return [
+  { name: 'Number ' + n, from: 'Glyph', costumes: [String(n)], x: -196, y, size: 105, give: ONLY47 },
+  { name: 'Icon ' + n, from, costumes: [look], x: -142, y, size, give: ONLY47 },
+  { name: 'Bar ' + n, from: 'Meter', x: -14, y, size: 165, give: ONLY47 + `
+
+when backdrop switches to [Puzzle Board]
+switch costume to [m0]
+if <(${NAME47[n]}) < 60> then
+  switch costume to (22 - (round ((${NAME47[n]}) / 3)))
+end` }] }
+const NAME47 = { 1: 'keys time', 2: 'turn time', 3: 'mouse time' }
+const ONLY47 = 'when backdrop switches to [Puzzle Board]\nshow\n\nwhen backdrop switches to [Warehouse Floor]\nhide'
+const RINGS47 = [[-180, -80], [-20, -40], [180, -80], [100, 0], [180, 120], [-20, 120]]
+const best47 = (n) => `if <(mode) = ${n}> then\n  if <(time) < (${NAME47[n]})> then\n    set [${NAME47[n]}] to (time)\n  end\nend`
+const start47 = (n) => `when [${n}] key pressed\nif <(backdrop name) = [Puzzle Board]> then\n  set [mode] to ${n}\n  set [gate] to 1\n  switch backdrop to [Warehouse Floor]\nend`
+// end of warm-up helpers
 export default {
   id: 'L1S47', title: 'Capstone: build the controls', concept: 'Choosing controls and making them feel good',
   goals: ['I can build the same movement with keys, with the mouse and with a glide.', 'I can use a speed variable so a sprite speeds up and slows down.', 'I can keep the player on the stage and choose the controls that fit my game.'],
@@ -22,74 +39,157 @@ export default {
   stretch: 'Add an oil puddle. While the player touches it, friction is off.',
   homework: 'Try two games on any device. Write down how you steer each one and one word for how it feels.',
   easy: {
-    title: 'Test Track', story: 'A scooter tester has two sets of controls and one track with six flags. Which controls are faster?', how: 'Press 1 to drive with the arrow keys or 2 to follow the mouse. Reach six flags and read your time.',
-    backdrops: ['Savanna'], vars: { control: 1, flags: 0, seconds: 0 }, show: ['control', 'flags', 'seconds'],
-    stage: { code: `
+    title: 'Three Ways to Fly', story: 'A new drone has one course and three kinds of controls. Your job as a test pilot: build all three, fly the same six rings with each of them, and let the table say which one is best.', how: 'Press 1 for arrow keys, 2 for turn and go (left and right turn, up flies), 3 for the mouse. Fly through six rings as fast as you can.',
+    backdrops: ['Puzzle Board', 'Warehouse Floor'], vars: { mode: 1, gate: 1, time: 0, 'keys time': 99, 'turn time': 99, 'mouse time': 99, best: 99 }, show: [{ name: 'keys time', x: 330, y: 108, mode: 'large' }, { name: 'turn time', x: 330, y: 170, mode: 'large' }, { name: 'mouse time', x: 330, y: 232, mode: 'large' }],
+    stage: { sounds: ['Win', 'Pop'], give: `
 when green flag clicked
-set [control] to 1
-set [seconds] to 0
-set [flags] to 0
-wait 0.1 seconds
-repeat until <(flags) = 6>
-  wait 1 seconds
-  change [seconds] by 1
+set [keys time] to 99
+set [turn time] to 99
+set [mouse time] to 99
+switch backdrop to [Puzzle Board]
+
+${start47(1)}
+
+${start47(2)}
+
+${start47(3)}
+
+when backdrop switches to [Puzzle Board]
+show variable [keys time]
+show variable [turn time]
+show variable [mouse time]
+
+when backdrop switches to [Warehouse Floor]
+hide variable [keys time]
+hide variable [turn time]
+hide variable [mouse time]
+start sound [Pop]`, code: `
+when backdrop switches to [Warehouse Floor]
+set [time] to 0
+repeat until <(gate) > 6>
+  wait 0.1 seconds
+  change [time] by 0.1
 end
-
-when [1] key pressed
-set [control] to 1
-
-when [2] key pressed
-set [control] to 2` },
+set [time] to ((round ((time) * 10)) / 10)
+${[1, 2, 3].map(best47).join('\n')}
+start sound [Win]
+wait 1.2 seconds
+switch backdrop to [Puzzle Board]` },
     sprites: [
-      { name: 'Checkpoint', from: 'Green Flag', x: 150, y: -60, size: 60, sounds: ['Coin'], code: `
-when green flag clicked
-go to x: 150 y: -60
-show
-wait 0.1 seconds
-repeat until <(flags) = 6>
-  if <touching [Scooter] ?> then
-    start sound [Coin]
-    change [flags] by 1
-    go to x: (pick random -190 to 190) y: (pick random -130 to 60)
+      { name: 'Walls', from: 'Maze Walls', costumes: ['store-1'], x: 0, y: 0, visible: false, give: 'when backdrop switches to [Puzzle Board]\nhide\n\nwhen backdrop switches to [Warehouse Floor]\nshow' },
+      ...row47(1, 'Beat', 'right', 90), ...row47(2, 'Racer', 'gold', 85), ...row47(3, 'Aim', 'cross', 76),
+      { name: 'Winner Star', from: 'Medal', costumes: ['gold'], x: 196, y: 62, size: 105, visible: false, code: `
+when backdrop switches to [Warehouse Floor]
+hide
+
+when backdrop switches to [Puzzle Board]
+hide
+set [best] to (keys time)
+go to x: 196 y: 62
+if <(turn time) < (best)> then
+  set [best] to (turn time)
+  set y to 0
+end
+if <(mouse time) < (best)> then
+  set [best] to (mouse time)
+  set y to -62
+end
+if <(best) < 99> then
+  show
+  repeat 12
+    turn right 30 degrees
   end
+end` },
+      { name: 'Ring', from: 'Aim', costumes: ['ring'], x: -180, y: -80, size: 78, visible: false, sounds: ['Coin'], give: `
+when backdrop switches to [Puzzle Board]
+hide
+
+when backdrop switches to [Warehouse Floor]
+set [pitch] effect to 0
+show
+${RINGS47.map(([x, y]) => `go to x: ${x} y: ${y}\nwait until <touching [Drone] ?>\nstart sound [Coin]\nchange [pitch] effect by 30\nchange [gate] by 1`).join('\n')}
+hide` },
+      { name: 'Arrow', from: 'Aim', costumes: ['arrow'], x: 0, y: 0, size: 34, visible: false, give: `
+when backdrop switches to [Puzzle Board]
+hide
+
+when backdrop switches to [Warehouse Floor]
+show
+repeat until <(gate) > 6>
+  go to [Drone]
+  point in direction ([direction] of [Drone])
+  move 22 steps
 end
 hide` },
-      { name: 'Scooter', from: 'Motorcycle', x: -170, y: -110, size: 65, rot: 'left-right', costumes: ['Motorcycle-a'], give: 'when green flag clicked\ngo to x: -170 y: -110\npoint in direction 90', code: `
-when green flag clicked
-say [] for 0.1 seconds
-repeat until <(flags) = 6>
-  if <(control) = 1> then
+      { name: 'Drone', x: 0, y: 128, size: 78, costumes: ['drone-calm'], rot: "don't rotate", vars: { 'old x': 0, 'old y': 0, 'new x': 0 }, give: `
+when backdrop switches to [Puzzle Board]
+go to x: 0 y: 128
+set size to 78 %
+say [Press 1, 2 or 3 to test the controls.]`, code: `
+when backdrop switches to [Warehouse Floor]
+say []
+set size to 50 %
+go to x: -180 y: 120
+point in direction 180
+repeat until <(gate) > 6>
+  set [old x] to (x position)
+  set [old y] to (y position)
+  if <(mode) = 1> then
     if <key [right arrow] pressed?> then
       point in direction 90
-      change x by 6
+      change x by 5
     end
     if <key [left arrow] pressed?> then
       point in direction -90
-      change x by -6
+      change x by -5
     end
     if <key [up arrow] pressed?> then
-      change y by 6
+      point in direction 0
+      change y by 5
     end
     if <key [down arrow] pressed?> then
-      change y by -6
+      point in direction 180
+      change y by -5
     end
-  else
-    if <(distance to [mouse-pointer]) > 10> then
-      point towards [mouse-pointer]
+  end
+  if <(mode) = 2> then
+    if <key [left arrow] pressed?> then
+      turn left 7 degrees
+    end
+    if <key [right arrow] pressed?> then
+      turn right 7 degrees
+    end
+    if <key [up arrow] pressed?> then
       move 6 steps
     end
   end
-end
-say (join [Seconds: ] (seconds))` }
+  if <(mode) = 3> then
+    if <(distance to [mouse-pointer]) > 8> then
+      point towards [mouse-pointer]
+      move 5 steps
+    end
+  end
+  if <touching [Walls] ?> then
+    set [new x] to (x position)
+    set x to (old x)
+    if <touching [Walls] ?> then
+      go to x: (new x) y: (old y)
+      if <touching [Walls] ?> then
+        set x to (old x)
+      end
+    end
+  end
+end` }
     ],
     steps: [
-      { title: 'A switch', do: 'On the stage, the 1 key sets control to 1 and the 2 key sets it to 2.' },
-      { title: 'Arrow keys', do: 'In a loop on the scooter: if control is 1, use four key tests with 6 steps each.' },
-      { title: 'Mouse', do: 'In the else part, point towards the mouse and move 6 steps, but only when the pointer is more than 10 away.', code: 'if <(distance to [mouse-pointer]) > 10> then\n  point towards [mouse-pointer]\n  move 6 steps\nend' },
-      { title: 'Flags', do: 'Each flag that is reached counts once and jumps to a new place. After six the track is done.' },
-      { title: 'Compare', do: 'Count the seconds on the stage. Drive three times with each control and write down the times.' }
+      { title: 'Control 1: arrow keys', do: 'Remember the old place first. In mode 1, four key checks point the drone and move it 5 steps. Two keys together fly a slanted line.', code: 'set [old x] to (x position)\nset [old y] to (y position)' },
+      { title: 'Control 2: turn and go', do: 'In mode 2, left and right only turn the drone. Up flies forward, wherever the arrow points.' },
+      { title: 'Control 3: the mouse', do: 'In mode 3, the drone points towards the mouse and flies there, but only while the mouse is more than 8 away. Without this check it shakes.' },
+      { title: 'Slide along walls', do: 'In a wall? Put only x back. Still in the wall? Then put back only y. Now the drone slides along the wall and does not stick.', code: 'if <touching [Walls] ?> then\n  set [new x] to (x position)\n  set x to (old x)\nend' },
+      { title: 'A time for each', do: 'The stage counts tenths of a second until gate is larger than 6. Then it keeps the time for this mode, but only if it is a new best.', code: 'if <(time) < (keys time)> then\n  set [keys time] to (time)\nend' },
+      { title: 'Find the smallest', do: 'The star starts at row 1 with best = keys time. If turn time is smaller, it moves to row 2 and best changes. Then it asks row 3.' }
     ],
-    play: [['is', 'v("control") === 1 && v("flags") === 0', 'starts with keys'], ['key', 'right arrow', 0.5], ['is', 's("Scooter").x > -100', 'keys drive'], ['mouse', -170, 40], ['is', 's("Scooter").x > -100', 'the mouse does nothing yet'], ['shot'], ['key', '2'], ['wait', 1.5], ['is', 's("Scooter").x < -150 && s("Scooter").y > 20', 'follows the mouse'], ['key', '1'], ['put', 'Scooter', 150, -60], ['wait', 0.1], ['is', 'v("flags") >= 1', 'a flag counts'], ['set', 'flags', 6], ['wait', 1.2], ['is', 's("Scooter").saying.includes("Seconds") && !s("Checkpoint").visible', 'finished'], ['flag'], ['is', 'v("flags") === 0 && v("control") === 1 && s("Scooter").x === -170', 'resets']]
+    play: [['is', 'backdrop() === "Puzzle Board" && !s("Winner Star").visible && s("Bar 1").costume === "m0"', 'the table is empty'], ['key', '1', 0.1], ['wait', 0.2], ['is', 'backdrop() === "Warehouse Floor" && s("Drone").x === -180 && s("Ring").visible', 'the course opens'], ['key', 'right arrow', 1], ['is', 's("Drone").x < -112 && s("Drone").x > -150', 'a wall stops the drone'], ['down', 'left arrow'], ['key', 'down arrow', 1], ['up', 'left arrow'], ['is', 's("Drone").y < 0', 'it slides along the wall'], ['key', 'down arrow', 0.6], ['is', 'v("gate") === 2', 'ring 1 counts once'], ['key', 'up arrow', 0.25], ['key', 'right arrow', 0.5], ['shot'], ...[[-20, -40], [180, -80], [100, 0], [180, 120], [-20, 120]].flatMap(([x, y]) => [['put', 'Drone', x, y], ['wait', 0.2]]), ['wait', 1.8], ['is', 'backdrop() === "Puzzle Board" && v("keys time") < 20 && v("keys time") > 3 && s("Winner Star").visible && s("Winner Star").y === 62', 'the time stands in row 1 with a star'], ['key', '3', 0.1], ['mouse', -180, -80], ['wait', 1.6], ['is', 'v("gate") >= 2 && v("mode") === 3', 'the mouse flies it'], ...[[-20, -40], [180, -80], [100, 0], [180, 120], [-20, 120]].flatMap(([x, y]) => [['put', 'Drone', x, y], ['wait', 0.1]]), ['wait', 1.8], ['is', 'v("mouse time") < v("keys time") && s("Winner Star").y === -62 && s("Bar 3").costume !== "m0"', 'the star moves to the faster row'], ['key', '2', 0.1], ['wait', 0.2], ['key', 'left arrow', 0.44], ['key', 'up arrow', 0.5], ['is', 's("Drone").x > -160 && Math.abs(s("Drone").y - 120) < 9', 'turn and go works'], ['flag'], ['wait', 0.3], ['is', 'backdrop() === "Puzzle Board" && v("mouse time") === 99 && !s("Winner Star").visible && !s("Walls").visible', 'the flag clears the table']]
   },
   tough: {
     title: 'Skate Park', story: 'Andie has 45 seconds to impress the judges. A flag counts only if Andie comes to a full stop next to it, and loose balls keep rolling through the park.', how: 'Left and right push, space brakes, up jumps. Stop at 5 flags. A ball costs 3 seconds.',

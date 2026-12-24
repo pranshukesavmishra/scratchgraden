@@ -1,4 +1,31 @@
-const run = (n) => Array.from({ length: n }, () => [['key', 'left arrow', 0.07], ['key', 'right arrow', 0.07]]).flat()
+// warm-up helpers
+const lane41 = (n, y) => ({ name: 'Lane ' + n, from: 'Ground Strip', costumes: ['road'], x: 0, y, rot: "don't rotate" })
+const rival41 = (name, from, looks, y, size, pace) => ({ name, from, x: -210, y, size, costumes: looks, rot: "don't rotate", vars: { laps: 0, pace: 3, rest: 0 }, code: `
+when green flag clicked
+go to x: -210 y: ${y}
+wait 0.1 seconds
+forever
+  wait until <(part) = [ready]>
+  set [laps] to 0
+  go to x: -210 y: ${y}
+  wait until <(part) = [run]>
+  repeat until <not <(part) = [run]>>
+${pace.split('\n').map((l) => '    ' + l).join('\n')}
+    change x by (pace)
+    if <(x position) > 185> then
+      change [laps] by 1
+      if <(laps) = 3> then
+        if <(winner) = [nobody]> then
+          set [winner] to [${name}]
+          set [part] to [photo]
+        end
+      else
+        set x to -215
+      end
+    end
+  end
+end` })
+// end of warm-up helpers
 export default {
   id: 'L1S41', title: 'Winning and losing', concept: 'End states: one clear ending for every game',
   goals: ['I can give a game a win and a loss.', 'I can store the result in a variable so only one ending happens.', 'I can finish a game with stop all in the right place.'],
@@ -23,47 +50,222 @@ export default {
   stretch: 'Holding both arrow keys down is cheating in the race. Add waits for each key to be let go.',
   homework: 'Add a photo finish: when the race ends, the winner grows to double size and the loser claps.',
   easy: {
-    title: 'Race to the Flag', story: 'A hedgehog has dared a hare to a race. Tap fast enough and the little one wins.', how: 'Tap the left and right arrow keys in turn, as fast as you can.',
-    backdrops: ['Blue Sky'], vars: { winner: 'none' }, show: ['winner'],
-    sprites: [
-      { name: 'Hedgehog', from: 'Hedgehog', x: -190, y: -125, size: 55, costumes: ['hedgehog-a', 'hedgehog-b'], sounds: ['Cheer'], give: '', code: `
+    title: 'Photo Finish', story: 'Three runners, three laps, three races. They can be so close that nobody in the crowd can tell who was first. Your finish line must know it, and there must be exactly one winner every time.', how: 'Hold space to sprint while Pixel has energy. The up arrow jumps over the crates. Win 2 of 3 races for the cup.',
+    backdrops: ['Grass Field'], vars: { part: 'ready', winner: 'nobody', race: 1, wins: 0, energy: 100, jump: 0 }, show: [{ name: 'race', x: 6, y: 6 }, { name: 'wins', x: 6, y: 34 }],
+    stage: { sounds: ['Finger Snap', 'Cheer'], code: `
 when green flag clicked
-set [winner] to [none]
-go to x: -190 y: -125
-repeat until <(x position) > 160>
-  wait until <key [left arrow] pressed?>
-  move 15 steps
-  next costume
-  wait until <key [right arrow] pressed?>
-  move 15 steps
-  next costume
+set [wins] to 0
+set [race] to 1
+repeat 3
+  set [winner] to [nobody]
+  set [part] to [ready]
+  wait 2 seconds
+  set [part] to [run]
+  wait until <(part) = [photo]>
+  start sound [Finger Snap]
+  if <(winner) = [Pixel]> then
+    change [wins] by 1
+    start sound [Cheer]
+  end
+  wait 3.5 seconds
+  change [race] by 1
 end
-if <(winner) = [none]> then
-  set [winner] to [Hedgehog]
-  start sound [Cheer]
-  say [I won the race!] for 2 seconds
-  stop [all]
+set [race] to 3
+if <(wins) > 1> then
+  set [part] to [cup]
+else
+  set [part] to [no cup]
 end` },
-      { name: 'Hare', from: 'Hare', x: -190, y: -45, size: 75, costumes: ['hare-a', 'hare-b', 'hare-c'], sounds: ['Lose'], code: `
+    sprites: [
+      lane41(1, 66), lane41(2, -18), lane41(3, -102),
+      { name: 'Finish', from: 'Plank', costumes: ['beam'], x: 190, y: -18, dir: 0, size: 54 },
+      { name: 'Crate A', from: 'Tile', costumes: ['crate'], x: -60, y: -22, size: 52 }, { name: 'Crate B', from: 'Tile', costumes: ['crate'], x: 90, y: -22, size: 52 },
+      { name: 'Start Light', from: 'Signal Light', costumes: ['red', 'yellow', 'green', 'off'], x: -206, y: 132, size: 78, sounds: ['Computer Beep'], give: `
 when green flag clicked
-go to x: -190 y: -45
-glide 8 secs to x: 175 y: -45
-if <(winner) = [none]> then
-  set [winner] to [Hare]
-  start sound [Lose]
-  say [Too slow, hedgehog!] for 2 seconds
-  stop [all]
+wait 0.1 seconds
+forever
+  switch costume to [off]
+  wait until <(part) = [ready]>
+  repeat 2
+    next costume
+    start sound [Computer Beep]
+    wait 1 seconds
+  end
+  switch costume to [green]
+  wait until <(part) = [photo]>
+  wait until <not <(part) = [photo]>>
 end` },
-      { name: 'Finish', from: 'Green Flag', x: 205, y: -70, size: 90 }
+      rival41('Slime', 'Slime', ['slime-a', 'slime-b'], 74, 82, `set [pace] to (2.4 + (((race) / 10) + ((pick random 0 to 4) / 10)))`),
+      rival41('Dash', 'Critter', ['runner-1', 'runner-2'], -92, 115, `change [rest] by 1
+if <(rest) > 30> then
+  set [pace] to 1.5
+else
+  set [pace] to (4 + ((race) / 10))
+end
+if <(rest) > (pick random 50 to 65)> then
+  set [rest] to 0
+end`),
+      { name: 'Pixel', x: -210, y: -2, size: 66, costumes: ['pixel-idle', 'pixel-run1', 'pixel-run3', 'pixel-jump', 'pixel-hurt', 'pixel-cheer'], rot: "don't rotate", vars: { laps: 0, pace: 2.4, trip: 0 }, sounds: ['Bonk', 'Boing'], give: `
+when green flag clicked
+forever
+  if <(part) = [run]> then
+    if <(jump) = 0> then
+      switch costume to [pixel-run1]
+      wait 0.08 seconds
+      switch costume to [pixel-run3]
+      wait 0.08 seconds
+    else
+      switch costume to [pixel-jump]
+    end
+    if <(trip) > 0> then
+      switch costume to [pixel-hurt]
+    end
+  else
+    switch costume to [pixel-idle]
+    if <(winner) = [Pixel]> then
+      switch costume to [pixel-cheer]
+    end
+  end
+end`, code: `
+when green flag clicked
+go to x: -210 y: -2
+wait 0.1 seconds
+forever
+  wait until <(part) = [ready]>
+  set [laps] to 0
+  set [energy] to 100
+  set [jump] to 0
+  set [trip] to 0
+  go to x: -210 y: -2
+  wait until <(part) = [run]>
+  repeat until <not <(part) = [run]>>
+    set [pace] to 2.4
+    if <(energy) < 100> then
+      change [energy] by 0.35
+    end
+    if <key [space] pressed?> then
+      if <(energy) > 2> then
+        set [pace] to 4.4
+        change [energy] by -1.6
+      end
+    end
+    if <key [up arrow] pressed?> then
+      if <(jump) = 0> then
+        set [jump] to 10
+        start sound [Boing]
+      end
+    end
+    if <not <(jump) = 0>> then
+      change y by (jump)
+      change [jump] by -0.9
+      if <(y position) < -2> then
+        set y to -2
+        set [jump] to 0
+      end
+    end
+    if <(trip) > 0> then
+      change [trip] by -1
+      set [pace] to 0.6
+    else
+      if <touching [Crate A] ?> then
+        set [trip] to 20
+        start sound [Bonk]
+      end
+      if <touching [Crate B] ?> then
+        set [trip] to 20
+        start sound [Bonk]
+      end
+      if <(trip) = 20> then
+        change x by 34
+      end
+    end
+    change x by (pace)
+    if <(x position) > 185> then
+      change [laps] by 1
+      if <(laps) = 3> then
+        if <(winner) = [nobody]> then
+          set [winner] to [Pixel]
+          set [part] to [photo]
+        end
+      else
+        set x to -215
+      end
+    end
+  end
+end` },
+      { name: 'Energy', from: 'Meter', costume: 'm20', x: 10, y: 32, size: 80, give: `
+when green flag clicked
+forever
+  switch costume to ((round ((energy) / 5)) + 1)
+end` },
+      { name: 'Gold Star', from: 'Medal', costumes: ['gold'], x: 190, y: 0, size: 60, visible: false, code: `
+when green flag clicked
+hide
+wait 0.1 seconds
+forever
+  wait until <(part) = [photo]>
+  if <(winner) = [Slime]> then
+    go to [Slime]
+  end
+  if <(winner) = [Dash]> then
+    go to [Dash]
+  end
+  if <(winner) = [Pixel]> then
+    go to [Pixel]
+  end
+  set size to 60 %
+  show
+  repeat 12
+    change y by 3
+    change size by 8
+    turn right 30 degrees
+  end
+  wait until <not <(part) = [photo]>>
+  hide
+end` },
+      { name: 'Judge', from: 'Drone', costumes: ['drone-calm'], x: 96, y: 146, size: 80, rot: "don't rotate", give: `
+when green flag clicked
+say []
+wait 0.1 seconds
+forever
+  wait until <(part) = [ready]>
+  say (join [Race ] (race))
+  wait until <(part) = [photo]>
+  say [Photo!]
+  wait 1 seconds
+  say (join (winner) [ was first!])
+  wait until <not <(part) = [photo]>>
+  if <(part) = [cup]> then
+    say (join (wins) [ wins. The cup is yours!])
+  end
+  if <(part) = [no cup]> then
+    say (join (wins) [ wins. No cup today. Click the flag!])
+  end
+end` },
+      { name: 'Flash', from: 'Shade', costumes: ['white'], x: 0, y: 0, visible: false, give: `
+when green flag clicked
+hide
+wait 0.1 seconds
+forever
+  wait until <(part) = [photo]>
+  set [ghost] effect to 0
+  show
+  repeat 10
+    change [ghost] effect by 10
+  end
+  hide
+  wait until <not <(part) = [photo]>>
+end` }
     ],
     steps: [
-      { title: 'Line up', do: 'On the flag, send both racers to the left side and set winner to none.' },
-      { title: 'Run by tapping', do: 'The hedgehog waits for the left arrow, moves, then waits for the right arrow and moves. Repeat until x is past 160.', code: 'wait until <key [left arrow] pressed?>\nmove 15 steps' },
-      { title: 'Send the rival', do: 'The hare glides to the finish in 8 seconds. This number decides how hard the race is.' },
-      { title: 'Only one winner', do: 'After each run, ask if winner is still none before you write a name in it.', code: 'if <(winner) = [none]> then\n  set [winner] to [Hare]\nend' },
-      { title: 'Finish well', do: 'Say the result for 2 seconds, then use stop all. Test a win and a loss.' }
+      { title: 'One word for the race', do: 'The stage runs three races. part goes from ready to run, and the finish line changes it to photo. A win for Pixel adds 1 to wins.' },
+      { title: 'Exactly one winner', do: 'A runner past x 185 has finished a lap. After lap 3 it asks: is the winner still nobody? Only then it may write its own name. A second runner in the same moment finds the place taken.', code: 'if <(winner) = [nobody]> then\n  set [winner] to [Slime]\n  set [part] to [photo]\nend' },
+      { title: 'Two rivals, two styles', do: 'Slime picks a new pace all the time. Dash runs fast for 30 steps and rests for 30. Both get a bit faster with every race.' },
+      { title: 'Sprint and jump', do: 'Space makes Pixel fast but eats energy. The up arrow jumps. A touched crate makes Pixel trip and stumble slowly for 20 steps.', code: 'if <(energy) > 2> then\n  set [pace] to 4.4\n  change [energy] by -1.6\nend' },
+      { title: 'The gold star', do: 'In the photo the star flies to the sprite whose name stands in winner.' },
+      { title: 'One ending', do: 'After three races there are two endings: cup or no cup. An if else makes sure that both can never happen. Test both!' }
     ],
-    play: [['is', 'v("winner") === "none"', 'no winner at the start'], ...run(6), ['shot'], ['is', 's("Hedgehog").x > -40', 'tapping moves the hedgehog'], ...run(6), ['wait', 0.2], ['is', 'v("winner") === "Hedgehog" && s("Hedgehog").saying !== ""', 'hedgehog wins'], ['wait', 2.5], ['is', '!running()', 'the game stops'], ['flag'], ['is', 'v("winner") === "none" && s("Hedgehog").x === -190', 'resets'], ['wait', 8.2], ['is', 'v("winner") === "Hare" && s("Hedgehog").saying === ""', 'hare wins when you do nothing']]
+    play: [['is', 'v("part") === "ready" && v("winner") === "nobody" && s("Pixel").x === -210', 'on the start line'], ['wait', 2.2], ['is', 'v("part") === "run"', 'green light'], ['down', 'space'], ['wait', 0.7], ['is', 's("Pixel").x > -140 && v("energy") < 80', 'sprinting is fast and costs energy'], ['key', 'up arrow', 0.1], ['wait', 0.15], ['up', 'space'], ['is', 's("Pixel").y > 20', 'jumps'], ['wait', 0.3], ['shot'], ['set', 'laps', 2, 'Pixel'], ['put', 'Pixel', 181, -2], ['set', 'laps', 2, 'Slime'], ['put', 'Slime', 183, 74], ['set', 'laps', 2, 'Dash'], ['put', 'Dash', 184.5, -92], ['wait', 0.3], ['is', 'v("part") === "photo" && ["Pixel", "Slime", "Dash"].includes(v("winner"))', 'a close finish has one winner'], ['is', '(window.w41 = v("winner"), window.x41 = s("Pixel").x, true)', ''], ['wait', 1], ['is', 'v("winner") === window.w41 && s("Pixel").x === window.x41 && s("Gold Star").visible && v("wins") === (window.w41 === "Pixel" ? 1 : 0)', 'the photo stays, the winner too'], ['wait', 2.4], ['is', 'v("race") === 2 && v("part") === "ready" && s("Slime").x === -210 && v("winner") === "nobody"', 'race 2'], ['wait', 2.2], ['set', 'wins', 1], ['set', 'laps', 2, 'Pixel'], ['put', 'Pixel', 184, -2], ['wait', 0.3], ['is', 'v("wins") === 2 && v("winner") === "Pixel"', 'Pixel wins'], ['wait', 5.6], ['set', 'laps', 2, 'Slime'], ['put', 'Slime', 184, 74], ['wait', 4.2], ['is', 'v("part") === "cup" && s("Judge").saying.includes("cup is yours")', 'two wins are the cup'], ['flag'], ['wait', 0.3], ['is', 'v("wins") === 0 && v("race") === 1 && v("part") === "ready" && !s("Gold Star").visible', 'a new cup starts clean']]
   },
   tough: {
     title: 'Glitter Bomb Squad', story: 'A prankster has wired this gift box to burst in 20 seconds and cover the party in glitter. One of the four wires makes it safe. The other three set it off.', how: 'Wire 1 is at the top, wire 4 at the bottom. Click the robot for a clue, which takes 2 seconds. Click a wire to cut it.',

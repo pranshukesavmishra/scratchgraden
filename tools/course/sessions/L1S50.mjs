@@ -26,19 +26,41 @@ forever
     set x to ${start}
   end
 end` })
-const vote = (name, from, x, size, like) => ({ name, from, x, y: 70, size, visible: false, sounds: ['Tada'], code: `
+// warm-up helpers
+const heart50 = (n) => ({ name: 'Heart ' + n, from: 'Life', x: 118 + n * 32, y: 104, size: 80, give: `
 when green flag clicked
-hide
-wait 0.1 seconds
-wait until <(part) = [ask]>
-show
-wait until <(part) = [thanks]>
-hide
-
-when this sprite clicked
-if <(part) = [ask]> then${like}
-  set [part] to [thanks]
+forever
+  if <(lives) > ${n - 1}> then
+    switch costume to [full]
+  else
+    switch costume to [empty]
+  end
 end` })
+const guest50 = (n, look, wish, own) => ({ name: 'Guest ' + n, from: 'Critter', costumes: [look + '-1', look + '-2'], x: -270 + n * 90, y: -156, size: 112, rot: "don't rotate", sounds: ['Ya'], [own ? 'code' : 'give']: `
+when green flag clicked
+set y to -156
+say []
+wait 0.1 seconds
+forever
+  wait until <(part) = [vote]>
+  wait ${n * 0.6} seconds
+  if <${wish}> then
+    change [likes] by 1
+    start sound [Ya]
+    say [Yes!]
+    repeat 3
+      change y by 16
+      wait 0.1 seconds
+      change y by -16
+      wait 0.1 seconds
+    end
+  else
+    say [Not yet.]
+  end
+  wait until <(part) = [talk]>
+  say []
+end` })
+// end of warm-up helpers
 export default {
   id: 'L1S50', title: 'Capstone: present your game', concept: 'Show it, explain it, listen, make it better',
   goals: ['I can present my game: what it is, how to play and what I am proud of.', 'I can build a demo and a how-to-play screen into the game itself.', 'I can use feedback to choose one improvement.'],
@@ -63,64 +85,124 @@ export default {
   stretch: 'Add a credits screen to your own game that thanks your testers by first name.',
   homework: 'Present your game to two people at home. Write down one star and one wish from each, then improve one thing.',
   easy: {
-    title: 'Showcase Stage', story: 'The curtain is up. Your presenter introduces a unicorn act, lets the audience try it, and asks what they think.', how: 'Watch the introduction. Press space to make the unicorn jump over the ball. After 3 clean jumps, click the check mark or the cross.',
-    backdrops: ['Theater'], vars: { part: 'talk', jumps: 0, likes: 0 }, show: ['jumps', 'likes'],
+    title: 'Leap Live', story: 'The curtain is up and Boulder presents a new show. Pixel leaps over rolling fruit for three rounds, and each round rolls faster. Then five guests vote, and every guest has a different wish.', how: 'Press space to jump. Three rounds, four fruits in each, three hearts. After the vote, press space for the next show.',
+    backdrops: ['Show Stage'], vars: { part: 'talk', round: 1, jumps: 0, lives: 3, likes: 0, best: 0, speed: 7, jump: 0, clean: 1 }, show: [{ name: 'jumps', x: 6, y: 46 }, { name: 'best', x: 6, y: 74 }],
     sprites: [
-      { name: 'Unicorn', from: 'Unicorn 2', x: -40, y: -85, size: 75, sounds: ['Boing'], code: `
-when green flag clicked
-go to x: -40 y: -85
-forever
-  if <key [space] pressed?> then
-    start sound [Boing]
-    glide 0.35 secs to x: -40 y: 40
-    glide 0.35 secs to x: -40 y: -85
-  end
-end` },
-      { name: 'Rolling Ball', from: 'Beachball', x: 200, y: -115, size: 50, visible: false, sounds: ['Cheer', 'Oops'], code: `
-when green flag clicked
-hide
-set [jumps] to 0
-wait 0.1 seconds
-wait until <(part) = [play]>
-repeat until <(jumps) = 3>
-  go to x: 200 y: -115
-  show
-  repeat until <(x position) < -195>
-    change x by -6
-    turn left 10 degrees
-    if <touching [Unicorn] ?> then
-      start sound [Oops]
-      hide
-      change [jumps] by -1
-      set x to -210
-    end
-  end
-  change [jumps] by 1
-end
-hide
-start sound [Cheer]
-set [part] to [ask]` },
-      { name: 'Presenter', from: 'Avery', x: 175, y: -40, size: 65, code: `
+      { name: 'Boulder', from: 'Golem', x: -168, y: -52, size: 70, rot: "don't rotate", sounds: ['Triumph', 'Cheer'], code: `
 when green flag clicked
 set [part] to [talk]
-say [Welcome! This is my game, Unicorn Hop.] for 2.5 seconds
-say [Jump over the ball three times.] for 2.5 seconds
-say [Press space to jump. I am proud of the timing!] for 2.5 seconds
-set [part] to [play]
-wait until <(part) = [ask]>
-say [Did you like it? Click the check mark or the cross.]
-wait until <(part) = [thanks]>
-say (join [Thank you! Likes so far: ] (likes))` },
-      vote('Yes', 'Button4', -110, 80, '\n  change [likes] by 1\n  start sound [Tada]'), vote('No', 'Button5', -10, 80, '')
+switch costume to [golem-calm]
+say [Welcome to Leap Live! I am Boulder.] for 2.5 seconds
+say [Pixel leaps over rolling fruit. Press space!] for 2.5 seconds
+forever
+  set [round] to 1
+  set [jumps] to 0
+  set [lives] to 3
+  set [likes] to 0
+  repeat until <(part) = [vote]>
+    say (join [Get ready for round ] (round)) for 1.5 seconds
+    set [part] to [play]
+    wait until <not <(part) = [play]>>
+    start sound [Cheer]
+  end
+  say (join (jumps) [ clean jumps! Dear guests, please vote.]) for 4.5 seconds
+  if <(likes) > (best)> then
+    set [best] to (likes)
+  end
+  if <(likes) = 5> then
+    switch costume to [golem-slam]
+    start sound [Triumph]
+    say [5 votes! A perfect show!] for 3 seconds
+  else
+    say (join (likes) [ votes. We want all five!]) for 3 seconds
+  end
+  switch costume to [golem-calm]
+  say [Press space for the next show.]
+  wait until <key [space] pressed?>
+  set [part] to [talk]
+end` },
+      { name: 'Fruit', from: 'Slice Fruit', costumes: ['melon', 'orange', 'plum'], x: 110, y: -110, size: 58, sounds: ['Crunch', 'Pop'], code: `
+when green flag clicked
+hide
+wait 0.1 seconds
+forever
+  wait until <(part) = [play]>
+  switch costume to (round)
+  set [speed] to (5 + ((round) * 2))
+  repeat 4
+    if <(lives) > 0> then
+      go to x: 230 y: -110
+      wait (pick random 0.3 to 1.3) seconds
+      set [clean] to 1
+      show
+      repeat until <(x position) < -225>
+        change x by (0 - (speed))
+        turn left (speed) degrees
+        if <touching [Pixel] ?> then
+          set [clean] to 0
+          change [lives] by -1
+          start sound [Crunch]
+          set x to -230
+        end
+      end
+      hide
+      change [jumps] by (clean)
+      change [speed] by 0.4
+    end
+  end
+  change [round] by 1
+  set [part] to [talk]
+  if <(round) > 3> then
+    set [part] to [vote]
+  end
+  if <(lives) = 0> then
+    set [part] to [vote]
+  end
+end` },
+      { name: 'Pixel', x: -56, y: -92, size: 72, costumes: ['pixel-idle', 'pixel-jump', 'pixel-hurt', 'pixel-cheer'], rot: "don't rotate", sounds: ['Boing'], give: `
+when green flag clicked
+clear graphic effects
+forever
+  wait until <(clean) = 0>
+  repeat 4
+    set [ghost] effect to 70
+    wait 0.08 seconds
+    set [ghost] effect to 0
+    wait 0.08 seconds
+  end
+  wait until <(clean) = 1>
+end`, code: `
+when green flag clicked
+go to x: -56 y: -92
+forever
+  switch costume to [pixel-idle]
+  if <(part) = [vote]> then
+    switch costume to [pixel-cheer]
+  end
+  if <key [space] pressed?> then
+    start sound [Boing]
+    switch costume to [pixel-jump]
+    set [jump] to 17
+    repeat until <(jump) < -17>
+      change y by (jump)
+      change [jump] by -1.5
+    end
+    set y to -92
+    wait until <not <key [space] pressed?>>
+  end
+end` },
+      heart50(1), heart50(2), heart50(3),
+      guest50(1, 'walker', '(jumps) > 3'), guest50(2, 'runner', '(jumps) > 7'), guest50(3, 'heal', '(round) > 3'), guest50(4, 'tank', '(jumps) > 10'), guest50(5, 'runner', '(lives) = 3', true)
     ],
     steps: [
-      { title: 'Introduce the game', do: 'The presenter says the name, the goal and the control. Give each line enough seconds to be read.', code: 'say [Jump over the ball three times.] for 2.5 seconds' },
-      { title: 'Pass the stage', do: 'A variable called part tells everyone what is happening: talk, play, ask or thanks.' },
-      { title: 'The jump', do: 'When space is pressed, the unicorn glides up and down again.' },
-      { title: 'The ball', do: 'In the play part the ball rolls across. A roll without a touch counts as a clean jump. After three the part becomes ask.' },
-      { title: 'Ask for feedback', do: 'The check mark adds a like, the cross does not. Both lead to thank you. likes is not reset, so it grows with every visitor.', code: 'if <(part) = [ask]> then\n  change [likes] by 1\n  set [part] to [thanks]\nend' }
+      { title: 'Open the show', do: 'Boulder says who is speaking, what the goal is and which key to press. Then the show loop begins: set round, jumps, lives and likes to their first numbers.' },
+      { title: 'One word runs it all', do: 'The variable part is talk, play or vote. Boulder calls the round, sets part to play and waits until the fruit has changed it.', code: 'set [part] to [play]\nwait until <not <(part) = [play]>>' },
+      { title: 'A jump that curves', do: 'Set jump to 17 and add it to y again and again while it gets smaller. Pixel goes up fast, slows down on top and falls faster and faster.', code: 'repeat until <(jump) < -17>\n  change y by (jump)\n  change [jump] by -1.5\nend' },
+      { title: 'Rolling fruit', do: 'Four fruits per round roll from right to left. A touch costs a heart and is not a clean jump. The speed comes from the round and grows a little after every fruit.', code: 'set [speed] to (5 + ((round) * 2))' },
+      { title: 'End of a round', do: 'Add 1 to round. After round 3, or with no hearts left, part becomes vote. In all other cases it goes back to talk.' },
+      { title: 'The guests vote', do: 'Click Guest 1 to 4 and read their wishes. Then write the toughest guest, number 5: it says yes only when no heart was lost. At the end Boulder reads the votes.', code: 'if <(lives) = 3> then\n  change [likes] by 1\nend' }
     ],
-    play: [['is', 'v("part") === "talk" && s("Presenter").saying.includes("Unicorn Hop")', 'introduces'], ['wait', 7.8], ['is', 'v("part") === "play" && s("Rolling Ball").visible', 'the act begins'], ['wait', 0.5], ['key', 'space', 0.1], ['wait', 0.25], ['shot'], ['wait', 2.4], ['is', 'v("jumps") <= 1', 'counts at most one for a roll'], ['set', 'jumps', 2], ['put', 'Rolling Ball', -190, -115], ['wait', 0.3], ['is', 'v("part") === "ask" && s("Yes").visible', 'asks for feedback'], ['click', 'Yes'], ['wait', 0.2], ['is', 'v("likes") === 1 && s("Presenter").saying.includes("Thank you")', 'a like counts'], ['flag'], ['is', 'v("likes") === 1 && v("jumps") === 0 && !s("Yes").visible', 'likes stay, the rest resets'], ['wait', 12], ['is', 'v("jumps") === 0', 'standing still never scores']]
+    play: [['is', '(window.rnd50 ??= Math.random, Math.random = () => 0.5, v("part") === "talk")', 'the host talks first'], ['wait', 2.6], ['is', 's("Boulder").saying.includes("space")', 'tells the key'], ['wait', 3.9], ['is', 'v("part") === "play" && v("lives") === 3', 'round 1 starts'], ['wait', 1.75], ['key', 'space', 0.1], ['wait', 0.2], ['is', 's("Pixel").y > 0', 'jumps high'], ['shot'], ['wait', 1.2], ['is', 'v("jumps") === 1 && v("lives") === 3 && s("Pixel").y === -92', 'a clean jump counts once'], ['wait', 2.6], ['is', 'v("lives") === 2 && v("jumps") === 1', 'standing still costs one heart'], ['set', 'lives', 1], ['wait', 3.6], ['is', 'v("lives") === 0 && v("part") === "vote"', 'no hearts: the vote begins'], ['wait', 3.6], ['is', 'v("likes") === 0 && s("Guest 5").saying === "Not yet."', 'a poor show gets no votes'], ['wait', 4.8], ['key', 'space', 0.1], ['wait', 1.9], ['is', 'v("part") === "play" && v("lives") === 3 && v("jumps") === 0', 'the next show starts clean'], ['set', 'jumps', 11], ['set', 'round', 3], ['set', 'lives', 9], ['wait', 15], ['set', 'lives', 3], ['wait', 4.4], ['is', 'v("likes") >= 4 && v("best") >= 4', 'a good show gets the votes'], ['flag'], ['is', 'v("part") === "talk" && s("Guest 1").saying === "" && !s("Fruit").visible', 'the flag clears the stage'], ['wait', 7], ['flag'], ['wait', 1.5], ['is', 'v("part") === "talk" && v("jumps") === 0 && !s("Fruit").visible', 'a flag click in the middle of a round starts over'], ['is', '(Math.random = window.rnd50, true)', 'end']]
   },
   tough: {
     title: 'Arcade Cabinet', story: 'Your game stands in an arcade between twenty others. It must call people over, teach them in five seconds, and remember the best score of the day.', how: 'Space walks through the screens: demo, how to play, play. While playing, space flaps. Each cloud you pass is a point.',
