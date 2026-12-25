@@ -9,7 +9,7 @@ const w = {}; new Function('window', fs.readFileSync(at('assets/js/platform.js')
 const P = w.GN_PLATFORM, ixFile = at('assets/library/index.json'), ix = JSON.parse(fs.readFileSync(ixFile, 'utf8'))
 const ids = P.order, missing = [], builds = {}, covers = { L1E: [], L1T: [], L1B: [], L2E: [], L2T: [], L2B: [] }, bosses = {}
 const dash = (t) => { const i = t.indexOf(': '); return i > 0 ? t.slice(0, i) + ' — ' + t.slice(i + 2) : t }
-const lines = (t) => (t ?? '').split('\n').filter((l) => l.trim()).length, lead = (b) => b.sprites.map((x) => [x.name, lines(x.code)]).sort((a, z) => z[1] - a[1])[0]?.[0] // the sprite with the most code opens first
+const lines = (t) => (t ?? '').split('\n').filter((l) => l.trim()).length, named = (b) => { const t = `${b.steps[0].title} ${b.steps[0].do}`.toLowerCase(); return b.sprites.filter((x) => lines(x.code) && t.includes(x.name.toLowerCase())).sort((a, z) => z.name.length - a.name.length)[0]?.name }, lead = (b) => named(b) ?? b.sprites.map((x) => [x.name, lines(x.code)]).sort((a, z) => z[1] - a[1])[0]?.[0] // the sprite of step 1 opens first, or the one with the most code
 const split = (t, re) => { const m = re.exec(t); return m ? t.slice(0, m.index + 1).trim() + ' → ' + t.slice(m.index + 1).trim() : t }
 P.projectLevels ??= {}; P.practice ??= {} // which level the older projects and games belong to
 for (const s of Object.values(P.sessions)) { const c = s.content; if (!c || /^L/.test(c.ref)) continue; const m = c.kind === 'project' ? P.projectLevels : P.practice; m[c.ref] = Math.min(m[c.ref] ?? 9, s.level) }
