@@ -95,7 +95,7 @@ export function ask({ title, value = '', inputs, yes, only, place = '', digits }
     const field = !yes && !only && h('input.field', { value, placeholder: place, maxlength: 40, type: digits ? 'password' : 'text', inputmode: digits ? 'numeric' : null, autocomplete: 'off', 'aria-label': title })
     const counts = inputs && h('div.pick', {}, h('span', {}, 'Inputs'), [0, 1, 2].map((i) => h('button', { type: 'button', class: i === 0 ? 'on' : '', onclick: (e) => { n = i; [...e.target.parentNode.children].forEach((c) => c.classList.toggle('on', c === e.target)) } }, String(i))))
     const s = sheet(title, h('form', { method: 'dialog', onsubmit: (e) => { e.preventDefault(); out = field ? (field.value.trim() ? (inputs ? { name: field.value.trim(), inputs: n } : field.value.trim()) : null) : true; s.close() } }, field, counts, h('div.row.end', {}, !only && btn(yes ? 'No' : 'Cancel', null, () => s.close(), 'quiet'), h('button.btn.main', {}, yes ? 'Yes' : only ? 'OK' : 'Save'))), 'small')
-    s.el.addEventListener('close', () => done(out)); field?.focus(); field?.select()
+    s.el.addEventListener('close', () => done(out)); if (field) { field.focus(); field.select() }
   })
 }
 export function toast(t, ic) { document.querySelector('.toast')?.remove(); const e = h('div.toast', { role: 'status' }, ic && icon(ic, 26), t); document.body.append(e); setTimeout(() => e.remove(), 2600) }
