@@ -24,3 +24,4 @@ if <(copy) = 1> then
 end
 hide`
 export const born = 'when I start as a clone\nshow'
+export const ALL = '0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ.,!?:/+-×=()<>%'
