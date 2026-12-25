@@ -9,12 +9,12 @@ export const wide = (q, k = 1, m = 30) => pic(q.w * k + 2 * m, q.h * k + 2 * m, 
 export const lettersArt = (f = '#FFFFFF', stroke = '#1E1440') => ({ costumes: Object.fromEntries(CHARS.map((c) => [c, pic(G[c][0] * 0.24 + 6, 36, (p) => p.text(c, 3, 26, 24, f, stroke ? { align: 'start', stroke, sw: 1.8 } : { align: 'start' }), 3, 18)])) })
 // lines: [text, x, y, percent, 'mid']; put a new text into the list say and the letters change by themselves
 export const words = (lines, from = 'Letter') => ({
-  lists: { say: lines.map((l) => l[0]), 'say x': lines.map((l) => l[1]), 'say y': lines.map((l) => l[2]), 'say percent': lines.map((l) => l[3] ?? 80), 'say mid': lines.map((l) => (l[4] === 'mid' ? 1 : 0)), 'letter wide': CHARS.map((c) => Math.round(G[c][0] * 24) / 100) },
-  sprite: { name: 'Words', from, visible: false, vars: { copy: 0, line: 0, text: '', i: 0, spot: 0, big: 0 }, lists: { shown: [] }, give: `
+  lists: { said: [], say: lines.map((l) => l[0]), 'say x': lines.map((l) => l[1]), 'say y': lines.map((l) => l[2]), 'say percent': lines.map((l) => l[3] ?? 80), 'say mid': lines.map((l) => (l[4] === 'mid' ? 1 : 0)), 'letter wide': CHARS.map((c) => Math.round(G[c][0] * 24) / 100) },
+  sprite: { name: 'Words', from, visible: false, vars: { copy: 0, line: 0, text: '', i: 0, spot: 0, big: 0 }, give: `
 when green flag clicked
 hide
 set [copy] to 0
-delete all of [shown]
+delete all of [said]
 forever
   look through the lines
   wait 0 seconds
@@ -23,17 +23,17 @@ end
 define look through the lines :: fast
 set [line] to 1
 repeat (length of [say])
-  if <not <(join [.] (item (line) of [say])) = (join [.] (item (line) of [shown]))>> then
+  if <not <(join [.] (item (line) of [say])) = (join [.] (item (line) of [said]))>> then
     write (item (line) of [say])
   end
   change [line] by 1
 end
 
 define write (new) :: fast
-if <(length of [shown]) < (line)> then
-  add (new) to [shown]
+if <(length of [said]) < (line)> then
+  add (new) to [said]
 else
-  replace item (line) of [shown] with (new)
+  replace item (line) of [said] with (new)
 end
 set [text] to (new)
 set size to (item (line) of [say percent]) %
@@ -69,7 +69,7 @@ end
 
 when I start as a clone
 show
-wait until <not <(text) = (item (line) of [say])>>
+wait until <not <(join [.] (text)) = (join [.] (item (line) of [said]))>>
 delete this clone` },
 })
 // clones 1 to n, made in one go; the original keeps number 0
