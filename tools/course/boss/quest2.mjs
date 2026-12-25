@@ -1143,7 +1143,7 @@ end` : `if <(life) < 3> then
   show
 else${b(4, `
   set [night] to ([sin] of (((tick) / 12) - 50))
-  if <<(night) > 0> and <not <(land) = [cave]>>> then
+  if <<(night) > 0> and <[gs] contains (ground) ?>> then
     switch costume to [night]
     set [ghost] effect to (100 - (60 * (night)))
     show
@@ -1238,7 +1238,7 @@ repeat 10
 end
 hide` },
   }
-  if (k > 3) for (const n of ['Goal Icon', 'Corner Icon', 'Bar', 'Heart', 'Digit']) S[n].code = S[n].code.replace('when I receive [draw]\n', 'when I receive [draw]\nif <<(mode) = [title]> or <(mode) = [options]>> then\n  hide\n  stop [this script]\nend\nshow\n')
+  if (k > 3) for (const n of ['Goal Icon', 'Corner Icon', 'Bar', 'Heart', 'Digit']) S[n].code = S[n].code.replace('when I receive [draw]\n', 'when I receive [draw]\nif <[title options credits demo] contains (mode) ?> then\n  hide\n  stop [this script]\nend\nshow\n')
   return { vars, lists, sprites: S, stage: k > 3 ? { code: `
 when green flag clicked
 set tempo to 80
